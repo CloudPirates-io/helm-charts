@@ -102,9 +102,6 @@
         "extraContainers": {
             "type": "array"
         },
-        "javaOptsAppend": {
-            "type": "string"
-        },
         "extraEnvVars": {
             "type": "array"
         },
@@ -334,6 +331,9 @@
                     }
                 }
             }
+        },
+        "javaOptsAppend": {
+            "type": "string"
         },
         "keycloak": {
             "type": "object",
