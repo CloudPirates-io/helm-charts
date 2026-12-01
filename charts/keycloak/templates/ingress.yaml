@@ -2,7 +2,7 @@
 {{- $fullName := include "keycloak.fullname" . -}}
 {{- $httpPort := .Values.service.httpPort -}}
 {{- $httpsPort := .Values.service.httpsPort -}}
-{{- if and .Values.ingress.className (not (hasKey .Values.ingress.annotations "kubernetes.io/ingress.class")) }}
+{{- if and .Values.ingress.className .Values.ingress.addClassAnnotation (not (hasKey .Values.ingress.annotations "kubernetes.io/ingress.class")) }}
   {{- $_ := set .Values.ingress.annotations "kubernetes.io/ingress.class" .Values.ingress.className}}
 {{- end }}
 apiVersion: networking.k8s.io/v1

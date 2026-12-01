@@ -255,15 +255,16 @@ The following table lists the configurable parameters of the Keycloak chart and 
 
 ### Ingress configuration
 
-| Parameter                            | Description                                             | Default          |
-| ------------------------------------ | ------------------------------------------------------- | ---------------- |
-| `ingress.enabled`                    | Enable ingress record generation for Keycloak           | `false`          |
-| `ingress.className`                  | IngressClass that will be used to implement the Ingress | `""`             |
-| `ingress.annotations`                | Additional annotations for the Ingress resource         | `{}`             |
-| `ingress.hosts[0].host`              | Hostname for Keycloak ingress                           | `keycloak.local` |
-| `ingress.hosts[0].paths[0].path`     | Path for Keycloak ingress                               | `/`              |
-| `ingress.hosts[0].paths[0].pathType` | Path type for Keycloak ingress                          | `Prefix`         |
-| `ingress.tls`                        | TLS configuration for Keycloak ingress                  | `[]`             |
+| Parameter                            | Description                                                                                                                              | Default          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `ingress.enabled`                    | Enable ingress record generation for Keycloak                                                                                            | `false`          |
+| `ingress.className`                  | IngressClass that will be used to implement the Ingress                                                                                  | `""`             |
+| `ingress.addClassAnnotation`         | Add the deprecated kubernetes.io/ingress.class annotation when className is set (annotations set in ingress.annotations are always kept) | `true`           |
+| `ingress.annotations`                | Additional annotations for the Ingress resource                                                                                          | `{}`             |
+| `ingress.hosts[0].host`              | Hostname for Keycloak ingress                                                                                                            | `keycloak.local` |
+| `ingress.hosts[0].paths[0].path`     | Path for Keycloak ingress                                                                                                                | `/`              |
+| `ingress.hosts[0].paths[0].pathType` | Path type for Keycloak ingress                                                                                                           | `Prefix`         |
+| `ingress.tls`                        | TLS configuration for Keycloak ingress                                                                                                   | `[]`             |
 
 ### Resources
 
