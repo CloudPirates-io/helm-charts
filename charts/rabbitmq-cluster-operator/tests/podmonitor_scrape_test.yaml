@@ -1,6 +1,7 @@
-suite: test network policy allows podMonitor scrapes
+suite: test podMonitor can scrape the operators
 templates:
   - templates/cluster-operator/networkpolicy.yaml
+  - templates/cluster-operator/podmonitor.yaml
   - templates/messaging-topology-operator/networkpolicy.yaml
 
 tests:
@@ -49,3 +50,21 @@ tests:
           content:
             port: 8080
         template: templates/messaging-topology-operator/networkpolicy.yaml
+
+  - it: should scrape only the port declared by the cluster operator container
+    set:
+      clusterOperator.metrics.podMonitor.enabled: true
+      clusterOperator.metrics.podMonitor.path: /metrics
+    asserts:
+      - lengthEqual:
+          path: spec.podMetricsEndpoints
+          count: 1
+        template: templates/cluster-operator/podmonitor.yaml
+      - equal:
+          path: spec.podMetricsEndpoints[0].port
+          value: http
+        template: templates/cluster-operator/podmonitor.yaml
+      - equal:
+          path: spec.podMetricsEndpoints[0].path
+          value: /metrics
+        template: templates/cluster-operator/podmonitor.yaml
