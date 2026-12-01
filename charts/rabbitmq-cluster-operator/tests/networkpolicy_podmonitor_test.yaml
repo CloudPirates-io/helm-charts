@@ -1,0 +1,51 @@
+suite: test network policy allows podMonitor scrapes
+templates:
+  - templates/cluster-operator/networkpolicy.yaml
+  - templates/messaging-topology-operator/networkpolicy.yaml
+
+tests:
+  - it: should not allow metrics ports by default
+    asserts:
+      - notContains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 9782
+        template: templates/cluster-operator/networkpolicy.yaml
+      - notContains:
+          path: spec.ingress[0].ports
+          content:
+            port: 8443
+        template: templates/messaging-topology-operator/networkpolicy.yaml
+
+  - it: should allow cluster operator metrics port when podMonitor is enabled
+    set:
+      clusterOperator.metrics.podMonitor.enabled: true
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            ports:
+              - port: 9782
+        template: templates/cluster-operator/networkpolicy.yaml
+
+  - it: should allow messaging topology operator metrics port when podMonitor is enabled
+    set:
+      msgTopologyOperator.metrics.podMonitor.enabled: true
+    asserts:
+      - contains:
+          path: spec.ingress[0].ports
+          content:
+            port: 8443
+        template: templates/messaging-topology-operator/networkpolicy.yaml
+
+  - it: should allow messaging topology operator plain metrics port when podMonitor is enabled
+    set:
+      msgTopologyOperator.metrics.podMonitor.enabled: true
+      msgTopologyOperator.metrics.secure: false
+    asserts:
+      - contains:
+          path: spec.ingress[0].ports
+          content:
+            port: 8080
+        template: templates/messaging-topology-operator/networkpolicy.yaml
