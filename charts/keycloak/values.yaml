@@ -291,6 +291,8 @@ ingress:
   enabled: false
   ## @param ingress.className IngressClass that will be used to implement the Ingress
   className: ""
+  ## @param ingress.addClassAnnotation Add the deprecated kubernetes.io/ingress.class annotation when className is set (annotations set in ingress.annotations are always kept)
+  addClassAnnotation: true
   ## @param ingress.annotations Additional annotations for the Ingress resource
   annotations: {}
     # kubernetes.io/ingress.class: nginx
