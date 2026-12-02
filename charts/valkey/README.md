@@ -250,6 +250,7 @@ Configure Valkey as a replica of an external Redis/Valkey server. This is useful
 | `affinity`                  | Affinity settings for pod assignment                           | `{}`    |
 | `topologySpreadConstraints` | Topology Spread Constraints for pod assignment                 | `[]`    |
 | `hostAliases`               | Pod-level `hostAliases` entries (useful on IPv6-only clusters) | `[]`    |
+| `dnsConfig`                 | Pod-level `dnsConfig` (e.g. resolver `timeout`/`attempts`)     | `{}`    |
 
 ### Metrics configuration
 

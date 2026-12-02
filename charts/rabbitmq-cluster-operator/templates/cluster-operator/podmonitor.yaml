@@ -26,22 +26,6 @@ spec:
       - {{ include "cloudpirates.namespace" . }}
   podMetricsEndpoints:
     - port: http
-      {{- if .Values.clusterOperator.metrics.podMonitor.interval }}
-      interval: {{ .Values.clusterOperator.metrics.podMonitor.interval }}
-      {{- end }}
-      {{- if .Values.clusterOperator.metrics.podMonitor.honorLabels }}
-      honorLabels: {{ .Values.clusterOperator.metrics.podMonitor.honorLabels }}
-      {{- end }}
-      {{- if .Values.clusterOperator.metrics.podMonitor.scrapeTimeout }}
-      scrapeTimeout: {{ .Values.clusterOperator.metrics.podMonitor.scrapeTimeout }}
-      {{- end }}
-      {{- if .Values.clusterOperator.metrics.podMonitor.relabelings }}
-      relabelings: {{ toYaml .Values.clusterOperator.metrics.podMonitor.relabelings | nindent 8 }}
-      {{- end }}
-      {{- if .Values.clusterOperator.metrics.podMonitor.metricRelabelings }}
-      metricRelabelings: {{ toYaml .Values.clusterOperator.metrics.podMonitor.metricRelabelings | nindent 8 }}
-      {{- end }}
-    - port: metrics
       {{- if .Values.clusterOperator.metrics.podMonitor.path }}
       path: {{ .Values.clusterOperator.metrics.podMonitor.path }}
       {{- end }}

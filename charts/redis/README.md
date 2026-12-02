@@ -471,6 +471,8 @@ user default on >sentinelpassword ~* &* +@all
 
 | Parameter                     | Description                                                                        | Default |
 | ----------------------------- | ---------------------------------------------------------------------------------- | ------- |
+| `clusterInitJob.enabled`      | Enable the post-install/post-upgrade Job that creates the Redis cluster            | `true`  |
+| `clusterInitJob.waitTimeout`  | Seconds the Job waits per node for it to answer PING before failing                | `300`   |
 | `clusterInitJob.resources`    | Resource limits and requests for clusterInit Job                                   | `{}`    |
 | `clusterInitJob.nodeSelector` | Node selector for the clusterInit Job (defaults to `.Values.nodeSelector` if unset)| `{}`    |
 | `clusterInitJob.tolerations`  | Tolerations for the clusterInit Job (defaults to `.Values.tolerations` if unset)   | `[]`    |

@@ -102,9 +102,6 @@
         "extraContainers": {
             "type": "array"
         },
-        "javaOptsAppend": {
-            "type": "string"
-        },
         "extraEnvVars": {
             "type": "array"
         },
@@ -237,6 +234,9 @@
         "ingress": {
             "type": "object",
             "properties": {
+                "addClassAnnotation": {
+                    "type": "boolean"
+                },
                 "annotations": {
                     "type": "object"
                 },
@@ -334,6 +334,9 @@
                     }
                 }
             }
+        },
+        "javaOptsAppend": {
+            "type": "string"
         },
         "keycloak": {
             "type": "object",

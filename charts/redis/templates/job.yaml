@@ -1,4 +1,4 @@
-{{- if eq .Values.architecture "cluster" }}
+{{- if and (eq .Values.architecture "cluster") .Values.clusterInitJob.enabled }}
 {{- include "redis.auth.acl.validate" . -}}
 apiVersion: batch/v1
 kind: Job
@@ -85,7 +85,8 @@ spec:
               FIRST_NODE="{{ include "redis.fullname" . }}-0.{{ include "redis.fullname" . }}-headless"
 
               # Wait for every Redis node to be reachable before deciding what to do.
-              echo "Waiting for all Redis nodes to be reachable..."
+              echo "Waiting up to {{ .Values.clusterInitJob.waitTimeout }}s per node for all Redis nodes to be reachable..."
+              WAIT_TIMEOUT={{ .Values.clusterInitJob.waitTimeout }}
               {{- if .Values.cluster.externalAccess.enabled }}
               {{- $ea := .Values.cluster.externalAccess }}
               # With external access, wait on the external endpoints used by "cluster create". These only
@@ -99,16 +100,28 @@ spec:
                 ; do
                 EP_HOST="${endpoint%:*}"
                 EP_PORT="${endpoint##*:}"
+                waited=0
                 until redis-cli -h "$EP_HOST" -p "$EP_PORT"{{- if .Values.auth.acl.enabled }} --user {{ include "redis.auth.acl.defaultUsername" . }}{{- end }}{{- if .Values.tls.enabled }} {{ include "redis.tls.probeArgs" . }}{{- end }} ping 2>/dev/null | grep -q PONG; do
+                  if [ "$waited" -ge "$WAIT_TIMEOUT" ]; then
+                    echo "ERROR: node ${endpoint} did not answer PING within ${WAIT_TIMEOUT}s" >&2
+                    exit 1
+                  fi
                   echo "Waiting for node ${endpoint} to be ready..."
                   sleep 3
+                  waited=$((waited + 3))
                 done
               done
               {{- else }}
               for i in $(seq 0 {{ sub .Values.replicaCount 1 }}); do
+                waited=0
                 until redis-cli -h {{ include "redis.fullname" . }}-${i}.{{ include "redis.fullname" . }}-headless -p "$PORT"{{- if .Values.auth.acl.enabled }} --user {{ include "redis.auth.acl.defaultUsername" . }}{{- end }}{{- if .Values.tls.enabled }} {{ include "redis.tls.probeArgs" . }}{{- end }} ping 2>/dev/null | grep -q PONG; do
+                  if [ "$waited" -ge "$WAIT_TIMEOUT" ]; then
+                    echo "ERROR: pod {{ include "redis.fullname" . }}-${i} did not answer PING within ${WAIT_TIMEOUT}s" >&2
+                    exit 1
+                  fi
                   echo "Waiting for pod {{ include "redis.fullname" . }}-${i}..."
                   sleep 3
+                  waited=$((waited + 3))
                 done
               done
               {{- end }}

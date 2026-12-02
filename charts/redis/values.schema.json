@@ -137,6 +137,9 @@
                 "affinity": {
                     "type": "object"
                 },
+                "enabled": {
+                    "type": "boolean"
+                },
                 "nodeSelector": {
                     "type": "object"
                 },
@@ -157,6 +160,9 @@
                         "integer",
                         "string"
                     ]
+                },
+                "waitTimeout": {
+                    "type": "integer"
                 }
             }
         },

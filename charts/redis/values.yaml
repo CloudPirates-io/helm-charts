@@ -839,6 +839,12 @@ customScripts:
 
 ## @section clusterInitJob Configurations for the Job-Template
 clusterInitJob:
+  ## @param clusterInitJob.enabled Enable the post-install/post-upgrade Job that creates the Redis cluster (architecture: cluster)
+  ## Disable it when the cluster is assembled by something else.
+  enabled: true
+  ## @param clusterInitJob.waitTimeout Seconds the Job waits per node for it to answer PING before failing
+  ## Bounds the initial wait so a Job blocking a sync (e.g. Argo CD) fails visibly instead of running forever.
+  waitTimeout: 300
   ## @param clusterInitJob.resources Resource limits and requests for clusterInit Job
   resources: {}
     # limits:
