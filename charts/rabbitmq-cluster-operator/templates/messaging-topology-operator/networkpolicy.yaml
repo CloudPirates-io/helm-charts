@@ -62,7 +62,7 @@ spec:
         {{/* Webhook port is hardcoded in the operator code */}}
         - port: 9443
         - port: {{ .Values.msgTopologyOperator.containerPorts.health }}
-        {{- if .Values.msgTopologyOperator.metrics.service.enabled }}
+        {{- if or .Values.msgTopologyOperator.metrics.service.enabled .Values.msgTopologyOperator.metrics.podMonitor.enabled }}
         {{- if .Values.msgTopologyOperator.metrics.secure }}
         - port: {{ .Values.msgTopologyOperator.containerPorts.metrics }}
         {{- else }}
