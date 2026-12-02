@@ -67,19 +67,39 @@ data:
         BOOTSTRAP_CLUSTER=true
     fi
 
+    # After an unclean shutdown (crash, OOM kill, node failure), grastate.dat has seqno: -1 and the node's Galera
+    # position only lives in InnoDB. Recover it with --wsrep-recover and pass it to mariadbd, like the
+    # galera_recovery script of the MariaDB packages does. Without it, the node starts at position
+    # 00000000-0000-0000-0000-000000000000:-1: when every node crashed, the primary component that Galera restores
+    # (pc.recovery) gets that null state UUID, and any node that restarts later can no longer join it.
+    START_ARGS=()
+    if [ "$NEW_CLUSTER" = false ]; then
+        SEQNO=""
+        if [ -f "$GRASTATE_FILE" ]; then
+            SEQNO=$(sed -n 's/^seqno: *//p' "$GRASTATE_FILE")
+        fi
+        if [ -z "$SEQNO" ] || [ "$SEQNO" = "-1" ]; then
+            echo "No saved Galera position in grastate.dat, recovering it from InnoDB..."
+            RECOVER_LOG=/tmp/wsrep-recover.log
+            mariadbd --wsrep-recover --log-error="$RECOVER_LOG" "$@" >/dev/null 2>&1 || true
+            POSITION=$(sed -n 's/.*WSREP: Recovered position: *//p' "$RECOVER_LOG" 2>/dev/null | tail -1)
+            if [ -n "$POSITION" ] && [ "${POSITION##*:}" != "-1" ]; then
+                echo "Recovered Galera position: $POSITION"
+                START_ARGS=("--wsrep-start-position=$POSITION")
+            else
+                echo "Could not recover the Galera position (see below), starting without it"
+                cat "$RECOVER_LOG" 2>/dev/null || true
+            fi
+        fi
+    fi
+
     # Start MariaDB with appropriate options
     if [ "$BOOTSTRAP_CLUSTER" = true ]; then
         echo "Bootstrapping new Galera cluster..."
-        #exec mariadb-install-db --user=mysql --basedir=/usr --datadir=/var/lib/mysql
-        #mariadb-install-db
-        #sleep 3
-        #exec mariadbd --wsrep-new-cluster "$@"
-        exec /usr/local/bin/docker-entrypoint.sh --wsrep-new-cluster "$@"
-
+        exec /usr/local/bin/docker-entrypoint.sh --wsrep-new-cluster "${START_ARGS[@]}" "$@"
     else
         echo "Joining existing Galera cluster..."
-        exec mariadbd "$@"
-        #exec /usr/local/bin/docker-entrypoint.sh "$@"
+        exec mariadbd "${START_ARGS[@]}" "$@"
     fi
     
   galera-recovery.sh: |
