@@ -116,7 +116,7 @@ Generate Galera cluster address list
 {{- $namespace := include "cloudpirates.namespace" . -}}
 {{- $addresses := list -}}
 {{- range $i := until $replicaCount -}}
-{{- $addresses = append $addresses (printf "%s-%d.%s-headless.%s.svc.cluster.local:4567" $fullname $i $fullname $namespace) -}}
+{{- $addresses = append $addresses (printf "%s-%d.%s-headless.%s.svc.%s:4567" $fullname $i $fullname $namespace $.Values.clusterDomain) -}}
 {{- end -}}
 {{- join "," $addresses -}}
 {{- end }}
@@ -139,7 +139,7 @@ Generate Galera node name with pod name
 Generate Galera node address
 */}}
 {{- define "mariadb.galeraNodeAddress" -}}
-{{- printf "%s-%s.%s-headless.%s.svc.cluster.local" (include "mariadb.fullname" .) "REPLICA_NUM" (include "mariadb.fullname" .) (include "cloudpirates.namespace" .) -}}
+{{- printf "%s-%s.%s-headless.%s.svc.%s" (include "mariadb.fullname" .) "REPLICA_NUM" (include "mariadb.fullname" .) (include "cloudpirates.namespace" .) .Values.clusterDomain -}}
 {{- end }}
 
 {{/*
