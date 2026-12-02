@@ -149,6 +149,7 @@ For a detailed explanation of Galera parameters and usage, see [README_GALERA.md
 | `galera.name`                       | Galera cluster name                                                 | `"galera"`                         |
 | `galera.bootstrap.enabled`          | Enable bootstrap mode for the first node in the cluster             | `true`                             |
 | `galera.replicaCount`               | Number of nodes in the Galera cluster                               | `3`                                |
+| `galera.podManagementPolicy`        | `OrderedReady` or `Parallel` (adds wsrep-aware probes, see [README_GALERA.md](README_GALERA.md)) | `OrderedReady` |
 | `galera.wsrepProvider`              | Path to wsrep provider library                                      | `/usr/lib/galera/libgalera_smm.so` |
 | `galera.wsrepMethod`                | Method for state snapshot transfers (mariabackup, mysqldump, rsync) | `mariabackup`                      |
 | `galera.forceSafeToBootstrap`       | Force safe_to_bootstrap=1 in grastate.dat                           | `false`                            |

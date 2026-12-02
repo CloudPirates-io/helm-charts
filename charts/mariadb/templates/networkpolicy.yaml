@@ -47,6 +47,10 @@ spec:
           protocol: TCP
         - port: 4444
           protocol: TCP
+        {{- if include "mariadb.galeraParallel" . }}
+        - port: 4569
+          protocol: TCP
+        {{- end }}
       from:
         - podSelector:
             matchLabels:
@@ -81,6 +85,10 @@ spec:
           protocol: TCP
         - port: 4444
           protocol: TCP
+        {{- if include "mariadb.galeraParallel" . }}
+        - port: 4569
+          protocol: TCP
+        {{- end }}
       to:
         - podSelector:
             matchLabels:

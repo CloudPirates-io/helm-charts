@@ -1,0 +1,83 @@
+suite: test mariadb galera pod management policy and probes
+templates:
+  - statefulset.yaml
+set:
+  galera:
+    enabled: true
+tests:
+  - it: should keep OrderedReady and the existing probes by default
+    asserts:
+      - equal:
+          path: spec.podManagementPolicy
+          value: OrderedReady
+      - notExists:
+          path: spec.template.spec.containers[0].readinessProbe
+      - matchRegex:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          pattern: SHOW STATUS LIKE 'wsrep_ready'
+
+  - it: should not set podManagementPolicy without galera
+    set:
+      galera:
+        enabled: false
+    asserts:
+      - notExists:
+          path: spec.podManagementPolicy
+      - exists:
+          path: spec.template.spec.containers[0].readinessProbe
+
+  - it: should add wsrep-aware probes with Parallel
+    set:
+      galera:
+        podManagementPolicy: Parallel
+      startupProbe:
+        enabled: true
+    asserts:
+      - equal:
+          path: spec.podManagementPolicy
+          value: Parallel
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
+          value: MYSQL_PWD="$MARIADB_ROOT_PASSWORD" healthcheck.sh --defaults-extra-file=/etc/mysql/galera-probe.cnf --connect --galera_ready
+      - matchRegex:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          pattern: WSREP_CONNECTED'"\)" = ON \]
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.exec.command[2]
+          value: MYSQL_PWD="$MARIADB_ROOT_PASSWORD" healthcheck.sh --defaults-extra-file=/etc/mysql/galera-probe.cnf --connect --innodb_initialized
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: galera-config
+            mountPath: /etc/mysql/galera-probe.cnf
+            subPath: galera-probe.cnf
+            readOnly: true
+
+  - it: should pass healthcheckExtraArgs to the galera probes
+    set:
+      galera:
+        podManagementPolicy: Parallel
+      healthcheckExtraArgs: --datadir=/data
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.exec.command[2]
+          value: MYSQL_PWD="$MARIADB_ROOT_PASSWORD" healthcheck.sh --defaults-extra-file=/etc/mysql/galera-probe.cnf --datadir=/data --connect --galera_ready
+
+  - it: should reject an unknown podManagementPolicy
+    set:
+      galera:
+        podManagementPolicy: Random
+    asserts:
+      - failedTemplate: {}
+
+  - it: should use clusterDomain in the Galera peer addresses
+    set:
+      clusterDomain: example.internal
+      galera:
+        podManagementPolicy: Parallel
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: GALERA_PEERS
+            value: RELEASE-NAME-mariadb-0.RELEASE-NAME-mariadb-headless.NAMESPACE.svc.example.internal RELEASE-NAME-mariadb-1.RELEASE-NAME-mariadb-headless.NAMESPACE.svc.example.internal RELEASE-NAME-mariadb-2.RELEASE-NAME-mariadb-headless.NAMESPACE.svc.example.internal

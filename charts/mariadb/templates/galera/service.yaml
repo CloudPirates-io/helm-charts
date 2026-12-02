@@ -33,6 +33,12 @@ spec:
       targetPort: galera-sst
       protocol: TCP
       name: galera-sst
+    {{- if include "mariadb.galeraParallel" . }}
+    - port: 4569
+      targetPort: galera-position
+      protocol: TCP
+      name: galera-position
+    {{- end }}
   selector:
     {{- include "mariadb.selectorLabels" . | nindent 4 }}
 {{- end }}
