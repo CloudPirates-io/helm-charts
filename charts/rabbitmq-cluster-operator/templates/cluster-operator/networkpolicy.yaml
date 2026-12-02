@@ -62,7 +62,7 @@ spec:
     - ports:
         - port: 9443
     {{- end }}
-    {{- if .Values.clusterOperator.metrics.service.enabled }}
+    {{- if or .Values.clusterOperator.metrics.service.enabled .Values.clusterOperator.metrics.podMonitor.enabled }}
     - ports:
         - port: {{ .Values.clusterOperator.containerPorts.metrics }}
       {{- if not .Values.clusterOperator.networkPolicy.allowExternal }}
