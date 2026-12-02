@@ -177,6 +177,9 @@ Whether the Galera StatefulSet uses the Parallel pod management policy, which al
 Validate the Galera values
 */}}
 {{- define "mariadb.validateValues.galera" -}}
+{{- if and .Values.galera.enabled (not (has .Values.galera.podManagementPolicy (list "OrderedReady" "Parallel"))) }}
+{{- fail (printf "galera.podManagementPolicy must be OrderedReady or Parallel, got %q" (toString .Values.galera.podManagementPolicy)) }}
+{{- end }}
 {{- if and (include "mariadb.galeraParallel" .) .Values.galera.forceSafeToBootstrap }}
 {{- fail "galera.forceSafeToBootstrap would bootstrap every node at once with galera.podManagementPolicy=Parallel: create a .bootstrap file in the datadir of the node to bootstrap instead (see README_GALERA.md)" }}
 {{- end }}

@@ -68,7 +68,8 @@ tests:
       galera:
         podManagementPolicy: Random
     asserts:
-      - failedTemplate: {}
+      - failedTemplate:
+          errorMessage: galera.podManagementPolicy must be OrderedReady or Parallel, got "Random"
 
   - it: should use clusterDomain in the Galera peer addresses
     set:
