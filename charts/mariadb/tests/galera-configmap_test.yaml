@@ -1,0 +1,17 @@
+suite: test mariadb galera configuration
+templates:
+  - galera/configmap.yaml
+set:
+  galera:
+    enabled: true
+tests:
+  - it: should use clusterDomain in the Galera cluster address
+    set:
+      clusterDomain: example.internal
+    asserts:
+      - matchRegex:
+          path: data["galera.cnf"]
+          pattern: wsrep_cluster_address=gcomm://RELEASE-NAME-mariadb-0\.RELEASE-NAME-mariadb-headless\.NAMESPACE\.svc\.example\.internal:4567,
+      - matchRegex:
+          path: data["galera.cnf"]
+          pattern: wsrep_node_address=RELEASE-NAME-mariadb-REPLICA_NUM\.RELEASE-NAME-mariadb-headless\.NAMESPACE\.svc\.example\.internal

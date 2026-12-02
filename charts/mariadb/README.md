@@ -101,6 +101,7 @@ The following table lists the configurable parameters of the MariaDB chart and t
 | `nameOverride`      | String to partially override mariadb.fullname      | `""`    |
 | `fullnameOverride`  | String to fully override mariadb.fullname          | `""`    |
 | `namespaceOverride` | String to override the namespace for all resources | `""`    |
+| `clusterDomain`     | Kubernetes cluster domain                          | `cluster.local` |
 | `commonLabels`      | Labels to add to all deployed objects              | `{}`    |
 | `commonAnnotations` | Annotations to add to all deployed objects         | `{}`    |
 
