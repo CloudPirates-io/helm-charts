@@ -1,0 +1,83 @@
+suite: test ingress class annotation
+templates:
+  - templates/ingress.yaml
+set:
+  ingress:
+    enabled: true
+
+tests:
+  - it: should add the ingress.class annotation by default when className is set
+    set:
+      ingress:
+        className: nginx
+    asserts:
+      - equal:
+          path: metadata.annotations["kubernetes.io/ingress.class"]
+          value: nginx
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+
+  - it: should not add the ingress.class annotation when addClassAnnotation is false
+    set:
+      ingress:
+        className: nginx
+        addClassAnnotation: false
+    asserts:
+      - notExists:
+          path: metadata.annotations["kubernetes.io/ingress.class"]
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+
+  - it: should keep a user-supplied ingress.class annotation when addClassAnnotation is true
+    set:
+      ingress:
+        className: nginx
+        addClassAnnotation: true
+        annotations:
+          kubernetes.io/ingress.class: traefik
+    asserts:
+      - equal:
+          path: metadata.annotations["kubernetes.io/ingress.class"]
+          value: traefik
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+
+  - it: should keep a user-supplied ingress.class annotation when addClassAnnotation is false
+    set:
+      ingress:
+        className: nginx
+        addClassAnnotation: false
+        annotations:
+          kubernetes.io/ingress.class: traefik
+    asserts:
+      - equal:
+          path: metadata.annotations["kubernetes.io/ingress.class"]
+          value: traefik
+      - equal:
+          path: spec.ingressClassName
+          value: nginx
+
+  - it: should not add the annotation or ingressClassName when className is empty and addClassAnnotation is true
+    set:
+      ingress:
+        className: ""
+        addClassAnnotation: true
+    asserts:
+      - notExists:
+          path: metadata.annotations["kubernetes.io/ingress.class"]
+      - notExists:
+          path: spec.ingressClassName
+
+  - it: should not add the annotation or ingressClassName when className is empty and addClassAnnotation is false
+    set:
+      ingress:
+        className: ""
+        addClassAnnotation: false
+    asserts:
+      - notExists:
+          path: metadata.annotations["kubernetes.io/ingress.class"]
+      - notExists:
+          path: spec.ingressClassName

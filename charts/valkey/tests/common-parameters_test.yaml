@@ -172,3 +172,25 @@ tests:
       - equal:
           path: spec.template.spec.imagePullSecrets[0].name
           value: global-secret
+
+  - it: should not render dnsConfig by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.dnsConfig
+
+  - it: should render dnsConfig when provided
+    set:
+      dnsConfig:
+        options:
+          - name: timeout
+            value: "1"
+          - name: attempts
+            value: "3"
+    asserts:
+      - equal:
+          path: spec.template.spec.dnsConfig.options
+          value:
+            - name: timeout
+              value: "1"
+            - name: attempts
+              value: "3"

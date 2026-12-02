@@ -1,0 +1,26 @@
+suite: test mariadb galera scripts
+templates:
+  - galera/scripts-configmap.yaml
+set:
+  galera:
+    enabled: true
+tests:
+  - it: should not render the galera scripts without galera
+    set:
+      galera:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should recover the Galera position from InnoDB after an unclean shutdown
+    asserts:
+      - matchRegex:
+          path: data["galera-entrypoint.sh"]
+          pattern: mariadbd --wsrep-recover
+      - matchRegex:
+          path: data["galera-entrypoint.sh"]
+          pattern: --wsrep-start-position=\$POSITION
+      - matchRegex:
+          path: data["galera-entrypoint.sh"]
+          pattern: exec mariadbd "\$\{START_ARGS\[@\]\}"
