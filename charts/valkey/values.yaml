@@ -340,6 +340,17 @@ hostAliases: []
   #     - "valkey-0"
   #     - "valkey-1"
 
+## @param dnsConfig Pod-level DNS configuration (`spec.template.spec.dnsConfig`).
+## Sentinel resolves hostnames synchronously; with musl's defaults (timeout 5,
+## attempts 2) one lost DNS reply blocks it for 2.5s, above the 2s TILT trigger.
+## Shorter resolver timeouts keep such stalls below one second.
+dnsConfig: {}
+  # options:
+  #   - name: timeout
+  #     value: "1"
+  #   - name: attempts
+  #     value: "3"
+
 ## @param extraEnvVars Additional environment variables to set
 extraEnvVars: []
   # - name: CUSTOM_VAR

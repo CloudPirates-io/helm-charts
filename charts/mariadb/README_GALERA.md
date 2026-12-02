@@ -104,6 +104,10 @@ galera:
 
 #### Cluster Recovery
 
+After an unclean shutdown (crash, OOM kill, node failure), `grastate.dat` holds `seqno: -1`. On start, each node
+then recovers its Galera position from InnoDB (`mariadbd --wsrep-recover`) and passes it to `mariadbd` with
+`--wsrep-start-position`, so that the cluster keeps its state UUID and restarted nodes can rejoin it with IST.
+
 For cluster recovery scenarios, you may need to force bootstrap:
 
 ```yaml
