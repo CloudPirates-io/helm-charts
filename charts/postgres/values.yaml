@@ -368,6 +368,16 @@ tolerations: []
 ## @param affinity Affinity settings for pod assignment
 affinity: {}
 
+## @param dnsConfig DNS configuration for the pod
+## ref: https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#pod-dns-config
+## ref: https://docs.aws.amazon.com/eks/latest/best-practices/scale-cluster-services.html#_reduce_external_queries_by_lowering_ndots
+## e.g:
+## dnsConfig:
+##   options:
+##     - name: ndots
+##       value: "2"
+dnsConfig: {}
+
 ## @section Service Account
 serviceAccount:
   ## @param serviceAccount.create Specifies whether a service account should be created

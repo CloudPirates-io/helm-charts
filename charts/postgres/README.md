@@ -318,6 +318,7 @@ These parameters are useful when using hardened PostgreSQL images (such as from 
 | `nodeSelector` | Node labels for pod assignment       | `{}`    |
 | `tolerations`  | Toleration labels for pod assignment | `[]`    |
 | `affinity`     | Affinity settings for pod assignment | `{}`    |
+| `dnsConfig`    | DNS configuration for the pod        | `{}`    |
 
 ### Service Account
 
