@@ -44,7 +44,8 @@ tests:
           pattern: WSREP_CONNECTED'"\)" = ON \]
       - equal:
           path: spec.template.spec.containers[0].startupProbe.exec.command[2]
-          value: MYSQL_PWD="$MARIADB_ROOT_PASSWORD" healthcheck.sh --defaults-extra-file=/etc/mysql/galera-probe.cnf --connect --innodb_initialized
+          value: |
+            [ -f /tmp/galera-waiting ] || [ -f /var/lib/mysql/sst_in_progress ] || MYSQL_PWD="$MARIADB_ROOT_PASSWORD" healthcheck.sh --defaults-extra-file=/etc/mysql/galera-probe.cnf --connect --innodb_initialized
       - contains:
           path: spec.template.spec.containers[0].volumeMounts
           content:

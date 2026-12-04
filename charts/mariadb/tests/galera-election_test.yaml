@@ -31,7 +31,7 @@ tests:
             subPath: galera-start.sh
       - matchRegex:
           path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
-          pattern: ^\[ -f /tmp/galera-waiting \] \|\| \{
+          pattern: ^\[ -f /tmp/galera-waiting \] \|\| \[ -f /var/lib/mysql/sst_in_progress \] \|\| \{
 
   - it: should keep galera-entrypoint.sh with OrderedReady
     template: statefulset.yaml
@@ -57,6 +57,29 @@ tests:
       - matchRegex:
           path: data["galera-start.sh"]
           pattern: BOOTSTRAP_MARKER=\$DATA_DIR/.bootstrap
+
+  - it: should pass the container args to every mariadbd invocation
+    template: galera/scripts-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: MARIADBD_ARGS=\("\$@"\)
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: mariadbd --wsrep-recover --log-error=/tmp/wsrep-recover.log "\$\{MARIADBD_ARGS\[@\]\}"
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: exec mariadbd "\$\{START_ARGS\[@\]\}" "\$\{MARIADBD_ARGS\[@\]\}"
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: exec /usr/local/bin/docker-entrypoint.sh --wsrep-new-cluster "\$\{START_ARGS\[@\]\}" "\$\{MARIADBD_ARGS\[@\]\}"
+
+  - it: should remove an sst_in_progress file left by a killed SST before starting
+    template: galera/scripts-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: rm -f "\$SST_PROGRESS_FILE"
 
   - it: should not render galera-start.sh with OrderedReady
     template: galera/scripts-configmap.yaml

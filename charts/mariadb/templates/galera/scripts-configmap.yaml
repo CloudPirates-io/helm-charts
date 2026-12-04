@@ -141,10 +141,14 @@ data:
     BOOTSTRAP_MARKER=$DATA_DIR/.bootstrap
     POSITION_PORT=4569
     POSITION_FILE=/tmp/galera-position
-    # while this file exists, the liveness probe passes: the node waits for its peers, mariadbd is not started yet
+    # while this file exists, the liveness and startup probes pass: the node waits for its peers, mariadbd is not
+    # started yet
     WAITING_FILE=/tmp/galera-waiting
+    SST_PROGRESS_FILE=$DATA_DIR/sst_in_progress
     SELF=${MARIADB_GALERA_NODE_NAME##*-}
     START_ARGS=()
+    # container args (the chart's args value), passed to every mariadbd invocation like galera-entrypoint.sh does
+    MARIADBD_ARGS=("$@")
 
     log() { echo "Galera start: $*"; }
 
@@ -161,7 +165,7 @@ data:
         fi
         if [ -z "$seqno" ] || [ "$seqno" = -1 ]; then
             # not shut down cleanly: recover the position from InnoDB
-            mariadbd --wsrep-recover --log-error=/tmp/wsrep-recover.log >/dev/null 2>&1 || true
+            mariadbd --wsrep-recover --log-error=/tmp/wsrep-recover.log "${MARIADBD_ARGS[@]}" >/dev/null 2>&1 || true
             recovered=$(sed -n 's/.*WSREP: Recovered position: *//p' /tmp/wsrep-recover.log 2>/dev/null | tail -1)
             if [ -n "$recovered" ]; then
                 echo "$recovered"
@@ -199,7 +203,7 @@ data:
         stop_waiting
         log "$1 answers, joining the cluster"
         # not through docker-entrypoint.sh: it would initialise an empty datadir instead of letting SST fill it
-        exec mariadbd "${START_ARGS[@]}"
+        exec mariadbd "${START_ARGS[@]}" "${MARIADBD_ARGS[@]}"
     }
 
     bootstrap() {
@@ -209,10 +213,13 @@ data:
             sed -i -E 's/^safe_to_bootstrap: *[0-9]+$/safe_to_bootstrap: 1/' "$GRASTATE_FILE"
         fi
         # docker-entrypoint.sh initialises an empty datadir (fresh install), then starts mariadbd
-        exec /usr/local/bin/docker-entrypoint.sh --wsrep-new-cluster "${START_ARGS[@]}"
+        exec /usr/local/bin/docker-entrypoint.sh --wsrep-new-cluster "${START_ARGS[@]}" "${MARIADBD_ARGS[@]}"
     }
 
     touch "$WAITING_FILE"
+    # the SST scripts create sst_in_progress in the datadir while a joiner receives a state transfer, and the liveness
+    # and startup probes pass while it exists. No SST runs before mariadbd starts: remove the one a killed SST left
+    rm -f "$SST_PROGRESS_FILE"
 
     if [ -f "$BOOTSTRAP_MARKER" ]; then
         rm -f "$BOOTSTRAP_MARKER"

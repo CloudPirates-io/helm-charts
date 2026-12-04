@@ -132,10 +132,12 @@ data:
 - readiness: `healthcheck.sh --connect --galera_ready` (`wsrep_ready`: the node is in the primary component and
   synced), so the Services and rolling updates only count synced nodes;
 - liveness: the server answers and `wsrep_connected` is `ON`. Galera keeps it `ON` while a node joins, receives a
-  state transfer or waits for a primary component, and turns it `OFF` when the node must be restarted. Liveness
-  passes while the node waits for the election;
-- startup (when `startupProbe.enabled`): `healthcheck.sh --connect --innodb_initialized`. Enable it, with a
-  `failureThreshold` that covers a full SST, when a state transfer takes longer than the liveness probe tolerates.
+  state transfer or waits for a primary component, and turns it `OFF` when the node must be restarted;
+- startup (when `startupProbe.enabled`): `healthcheck.sh --connect --innodb_initialized`.
+
+Liveness and startup also pass while the node waits for the election, and while it receives an SST with `mariabackup`
+or `rsync` (the SST script keeps an `sst_in_progress` file in the datadir; `mariadbd` accepts no connection until the
+transfer ends). A long SST therefore doesn't need a startup probe.
 
 The probes connect as `root`: only the node that initialised the cluster has the `.my-healthcheck.cnf` file of the
 image's entrypoint, nodes that joined by SST do not.

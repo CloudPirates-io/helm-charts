@@ -186,6 +186,15 @@ Validate the Galera values
 {{- end }}
 
 {{/*
+Lets the Galera liveness and startup probes pass while the node cannot answer yet but is not stuck: galera-start.sh
+waits for its peers before starting mariadbd, or the node receives a state transfer (the mariabackup and rsync SST
+scripts create sst_in_progress in the datadir, and mariadbd accepts no connection until the transfer ends)
+*/}}
+{{- define "mariadb.galeraStartingGuard" -}}
+[ -f /tmp/galera-waiting ] || [ -f /var/lib/mysql/sst_in_progress ] ||
+{{- end }}
+
+{{/*
 Client options of the Galera probes. Only the node that initialised the cluster has the .my-healthcheck.cnf file of
 docker-entrypoint.sh (nodes that joined by SST do not), so the probes connect as root: user from galera-probe.cnf,
 password from the environment

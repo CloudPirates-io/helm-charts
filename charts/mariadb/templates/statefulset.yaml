@@ -208,9 +208,9 @@ spec:
                 {{- /* readiness takes a node out of service while it is not synced; only restart it when Galera gave up
                   on it (wsrep_connected stays ON while the node joins, receives a state transfer or waits for a
                   primary component, and turns OFF when a node restart is required). Pass while galera-start.sh waits
-                  for its peers before starting mariadbd */}}
+                  for its peers and while an SST runs, when mariadbd accepts no connection */}}
                 - |
-                  [ -f /tmp/galera-waiting ] || {
+                  {{ include "mariadb.galeraStartingGuard" . }} {
                     {{ include "mariadb.galeraHealthcheck" . }} --connect --innodb_initialized &&
                     [ "$({{ include "mariadb.galeraClient" . }} -N -e "SELECT VARIABLE_VALUE FROM information_schema.GLOBAL_STATUS WHERE VARIABLE_NAME = 'WSREP_CONNECTED'")" = ON ]
                   }
@@ -260,7 +260,8 @@ spec:
                 - bash
                 - -c
                 {{- if .Values.galera.enabled }}
-                - {{ include "mariadb.galeraHealthcheck" . }} --connect --innodb_initialized
+                - |
+                  {{ include "mariadb.galeraStartingGuard" . }} {{ include "mariadb.galeraHealthcheck" . }} --connect --innodb_initialized
                 {{- else }}
                 - healthcheck.sh {{ if .Values.healthcheckExtraArgs }}{{ .Values.healthcheckExtraArgs }} {{ end }}--connect --innodb_initialized
                 {{- end }}
