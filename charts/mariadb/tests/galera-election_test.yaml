@@ -1,0 +1,128 @@
+suite: test mariadb galera bootstrap election
+templates:
+  - statefulset.yaml
+  - galera/service.yaml
+  - galera/scripts-configmap.yaml
+  - networkpolicy.yaml
+set:
+  galera:
+    enabled: true
+    podManagementPolicy: Parallel
+tests:
+  - it: should start the nodes with galera-start.sh
+    template: statefulset.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].command
+          value:
+            - /bin/bash
+            - /usr/local/bin/galera-start.sh
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: galera-position
+            containerPort: 4569
+            protocol: TCP
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: galera-scripts
+            mountPath: /usr/local/bin/galera-start.sh
+            subPath: galera-start.sh
+      - matchRegex:
+          path: spec.template.spec.containers[0].livenessProbe.exec.command[2]
+          pattern: ^\[ -f /tmp/galera-waiting \] \|\| \[ -f /var/lib/mysql/sst_in_progress \] \|\| \{
+
+  - it: should keep galera-entrypoint.sh with OrderedReady
+    template: statefulset.yaml
+    set:
+      galera:
+        podManagementPolicy: OrderedReady
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].command[2]
+          value: source /usr/local/bin/galera-entrypoint.sh
+      - notContains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: galera-position
+            containerPort: 4569
+            protocol: TCP
+
+  - it: should only render galera-start.sh with Parallel
+    template: galera/scripts-configmap.yaml
+    asserts:
+      - exists:
+          path: data["galera-start.sh"]
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: BOOTSTRAP_MARKER=\$DATA_DIR/.bootstrap
+
+  - it: should pass the container args to every mariadbd invocation
+    template: galera/scripts-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: MARIADBD_ARGS=\("\$@"\)
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: mariadbd --wsrep-recover --log-error=/tmp/wsrep-recover.log "\$\{MARIADBD_ARGS\[@\]\}"
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: exec mariadbd "\$\{START_ARGS\[@\]\}" "\$\{MARIADBD_ARGS\[@\]\}"
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: exec /usr/local/bin/docker-entrypoint.sh --wsrep-new-cluster "\$\{START_ARGS\[@\]\}" "\$\{MARIADBD_ARGS\[@\]\}"
+
+  - it: should remove an sst_in_progress file left by a killed SST before starting
+    template: galera/scripts-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["galera-start.sh"]
+          pattern: rm -f "\$SST_PROGRESS_FILE"
+
+  - it: should not render galera-start.sh with OrderedReady
+    template: galera/scripts-configmap.yaml
+    set:
+      galera:
+        podManagementPolicy: OrderedReady
+    asserts:
+      - notExists:
+          path: data["galera-start.sh"]
+
+  - it: should expose the position port on the headless service
+    template: galera/service.yaml
+    asserts:
+      - contains:
+          path: spec.ports
+          content:
+            port: 4569
+            targetPort: galera-position
+            protocol: TCP
+            name: galera-position
+
+  - it: should allow the position port in the network policy
+    template: networkpolicy.yaml
+    set:
+      networkPolicy:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.ingress[1].ports
+          content:
+            port: 4569
+            protocol: TCP
+      - contains:
+          path: spec.egress[1].ports
+          content:
+            port: 4569
+            protocol: TCP
+
+  - it: should reject forceSafeToBootstrap with Parallel
+    template: statefulset.yaml
+    set:
+      galera:
+        forceSafeToBootstrap: true
+    asserts:
+      - failedTemplate:
+          errorPattern: galera.forceSafeToBootstrap would bootstrap every node at once

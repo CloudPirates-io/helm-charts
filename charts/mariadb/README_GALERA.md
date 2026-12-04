@@ -102,6 +102,72 @@ galera:
 #   --from-literal=sst-password=your-secure-password
 ```
 
+#### Parallel Start and Bootstrap Election (recommended)
+
+With the default `galera.podManagementPolicy: OrderedReady`, the StatefulSet starts the pods one by one and a node
+bootstraps the cluster when its datadir is empty and it is replica 0, when its `grastate.dat` has
+`safe_to_bootstrap: 1`, or when `galera.forceSafeToBootstrap` is set. The bootstrapping node's data becomes the
+cluster's data, and the other nodes copy it by state snapshot transfer (SST). So after a full stop, a node that comes
+back with old or no data can bootstrap and overwrite the newer data of the other nodes:
+
+- replica 0 with an empty datadir (lost or recreated PVC) bootstraps an empty cluster;
+- replica 0 with stale data (a volume restored from an old snapshot, a disk that silently stopped receiving writes)
+  bootstraps and rolls the cluster back to that state;
+- two nodes with `safe_to_bootstrap: 1` form two separate clusters.
+
+Setting `galera.podManagementPolicy: Parallel` starts every pod at once and elects the node that bootstraps by its
+data:
+
+- if a node of the cluster answers on the Galera port (4567), a starting node joins it;
+- otherwise every node publishes its Galera position (`<uuid>:<seqno>` from `grastate.dat`, recovered from InnoDB
+  with `mariadbd --wsrep-recover` after an unclean shutdown) on port 4569. Once **every** node has answered, the node
+  with the highest seqno bootstraps (the lowest ordinal on a tie) and the others join it, with IST or SST;
+- while a node does not answer, the others wait and are not Ready: bootstrapping without it could lose its newer
+  data;
+- when the nodes belong to different clusters (different state UUIDs), they wait and log it, they never bootstrap;
+- on a fresh install (every datadir is empty), replica 0 initialises the database and bootstraps.
+
+`Parallel` also changes the probes of the MariaDB container:
+
+- readiness: `healthcheck.sh --connect --galera_ready` (`wsrep_ready`: the node is in the primary component and
+  synced), so the Services and rolling updates only count synced nodes;
+- liveness: the server answers and `wsrep_connected` is `ON`. Galera keeps it `ON` while a node joins, receives a
+  state transfer or waits for a primary component, and turns it `OFF` when the node must be restarted;
+- startup (when `startupProbe.enabled`): `healthcheck.sh --connect --innodb_initialized`.
+
+Liveness and startup also pass while the node waits for the election, and while it receives an SST with `mariabackup`
+or `rsync` (the SST script keeps an `sst_in_progress` file in the datadir; `mariadbd` accepts no connection until the
+transfer ends). A long SST therefore doesn't need a startup probe.
+
+The probes connect as `root`: only the node that initialised the cluster has the `.my-healthcheck.cnf` file of the
+image's entrypoint, nodes that joined by SST do not.
+
+`galera.forceSafeToBootstrap` cannot be used with `Parallel` (it would bootstrap every node at once). To bootstrap
+from a chosen node, for instance when a node is gone for good and the others wait for it, create a `.bootstrap` file
+in its datadir. The node bootstraps at once (even while it waits) and removes the file:
+
+```bash
+kubectl exec <release>-mariadb-1 -- touch /var/lib/mysql/.bootstrap
+```
+
+Check the positions first: the election logs them (`kubectl logs <pod> | grep "Galera start"`), and bootstrapping
+from a node with a lower seqno loses the transactions it is missing.
+
+##### Switching an existing release to Parallel
+
+`podManagementPolicy` is immutable on a StatefulSet, so `helm upgrade` fails with
+`spec.podManagementPolicy: Invalid value: "Parallel": field is immutable`. Delete the StatefulSet without deleting its
+pods and PVCs, then upgrade: the new StatefulSet adopts the running pods and replaces them one by one, each new pod
+joining the running cluster.
+
+```bash
+kubectl delete statefulset <release>-mariadb --cascade=orphan
+helm upgrade <release> <chart> --reuse-values --set galera.podManagementPolicy=Parallel
+```
+
+A rolling update waits for each new pod to be Ready. If the cluster is down when you upgrade (every node waits or
+crash-loops), delete all its pods after the upgrade so that they start together with the new version.
+
 #### Cluster Recovery
 
 After an unclean shutdown (crash, OOM kill, node failure), `grastate.dat` holds `seqno: -1`. On start, each node

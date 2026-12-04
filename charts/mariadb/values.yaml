@@ -70,6 +70,10 @@ galera:
     enabled: true
   ## @param galera.replicaCount Number of nodes in the Galera cluster
   replicaCount: 3
+  ## @param galera.podManagementPolicy Pod management policy of the Galera StatefulSet: `OrderedReady` or `Parallel`
+  ## `Parallel` (recommended for new installs) also adds wsrep-aware readiness, liveness and startup probes, see README_GALERA.md.
+  ## Immutable on an existing StatefulSet: see README_GALERA.md to switch an existing release.
+  podManagementPolicy: OrderedReady
   ## @param galera.wsrepProvider Path to wsrep provider library
   wsrepProvider: "/usr/lib/galera/libgalera_smm.so"
   ## @param galera.wsrepMethod Method for state snapshot transfers
