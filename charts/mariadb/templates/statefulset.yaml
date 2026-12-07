@@ -1,4 +1,5 @@
 {{- include "mariadb.validateValues.auth" . }}
+{{- include "mariadb.validateValues.galera" . }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -14,6 +15,7 @@ spec:
   {{- if .Values.galera.enabled }}
   replicas: {{ .Values.galera.replicaCount }}
   serviceName: {{ include "mariadb.fullname" . }}-headless
+  podManagementPolicy: {{ .Values.galera.podManagementPolicy }}
   {{- else }}
   replicas: 1
   serviceName: {{ include "mariadb.fullname" . }}
@@ -97,6 +99,10 @@ spec:
           securityContext: {{ include "cloudpirates.renderContainerSecurityContext" . | nindent 12 }}
           {{- if .Values.command }}
           command: {{ toYaml .Values.command | nindent 12 }}
+          {{- else if include "mariadb.galeraParallel" . }}
+          command:
+            - /bin/bash
+            - /usr/local/bin/galera-start.sh
           {{- else if .Values.galera.enabled }}
           command:
             - /bin/bash
@@ -156,6 +162,10 @@ spec:
             {{- end }}
             - name: MARIADB_GALERA_FORCE_SAFETOBOOTSTRAP
               value: {{ .Values.galera.forceSafeToBootstrap | quote }}
+            {{- if include "mariadb.galeraParallel" . }}
+            - name: GALERA_PEERS
+              value: {{ include "mariadb.galeraPeers" . | quote }}
+            {{- end }}
             {{- end }}
             {{- if .Values.metrics.enabled }}
             - name: MYSQLD_EXPORTER_PASSWORD
@@ -182,6 +192,11 @@ spec:
             - name: galera-sst
               containerPort: 4444
               protocol: TCP
+            {{- if include "mariadb.galeraParallel" . }}
+            - name: galera-position
+              containerPort: 4569
+              protocol: TCP
+            {{- end }}
             {{- end }}
           {{- if .Values.livenessProbe.enabled }}
           livenessProbe:
@@ -189,7 +204,17 @@ spec:
               command:
                 - bash
                 - -c
-                {{- if and .Values.galera.enabled .Values.auth.enabled }}
+                {{- if include "mariadb.galeraParallel" . }}
+                {{- /* readiness takes a node out of service while it is not synced; only restart it when Galera gave up
+                  on it (wsrep_connected stays ON while the node joins, receives a state transfer or waits for a
+                  primary component, and turns OFF when a node restart is required). Pass while galera-start.sh waits
+                  for its peers and while an SST runs, when mariadbd accepts no connection */}}
+                - |
+                  {{ include "mariadb.galeraStartingGuard" . }} {
+                    {{ include "mariadb.galeraHealthcheck" . }} --connect --innodb_initialized &&
+                    [ "$({{ include "mariadb.galeraClient" . }} -N -e "SELECT VARIABLE_VALUE FROM information_schema.GLOBAL_STATUS WHERE VARIABLE_NAME = 'WSREP_CONNECTED'")" = ON ]
+                  }
+                {{- else if and .Values.galera.enabled .Values.auth.enabled }}
                 - |
                   if mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SHOW STATUS LIKE 'wsrep_ready'" | grep -q ON; then
                     exit 0
@@ -208,26 +233,38 @@ spec:
             successThreshold: {{ .Values.livenessProbe.successThreshold }}
             failureThreshold: {{ .Values.livenessProbe.failureThreshold }}
           {{- end }}
-          {{- if and .Values.readinessProbe.enabled (not .Values.galera.enabled)}}
+          {{- /* with OrderedReady, a Galera readiness probe could block a cold start: pod 0 would wait for peers that
+            the StatefulSet only creates once pod 0 is Ready */}}
+          {{- if and .Values.readinessProbe.enabled (or (not .Values.galera.enabled) (include "mariadb.galeraParallel" .)) }}
           readinessProbe:
             exec:
               command:
                 - bash
                 - -c
+                {{- if .Values.galera.enabled }}
+                {{- /* wsrep_ready: in the primary component and synced (or a donor that keeps serving) */}}
+                - {{ include "mariadb.galeraHealthcheck" . }} --connect --galera_ready
+                {{- else }}
                 - healthcheck.sh {{ if .Values.healthcheckExtraArgs }}{{ .Values.healthcheckExtraArgs }} {{ end }}--connect --innodb_initialized
+                {{- end }}
             initialDelaySeconds: {{ .Values.readinessProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.readinessProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.readinessProbe.timeoutSeconds }}
             successThreshold: {{ .Values.readinessProbe.successThreshold }}
             failureThreshold: {{ .Values.readinessProbe.failureThreshold }}
           {{- end }}
-          {{- if and .Values.startupProbe.enabled (not .Values.galera.enabled)}}
+          {{- if and .Values.startupProbe.enabled (or (not .Values.galera.enabled) (include "mariadb.galeraParallel" .)) }}
           startupProbe:
             exec:
               command:
                 - bash
                 - -c
+                {{- if .Values.galera.enabled }}
+                - |
+                  {{ include "mariadb.galeraStartingGuard" . }} {{ include "mariadb.galeraHealthcheck" . }} --connect --innodb_initialized
+                {{- else }}
                 - healthcheck.sh {{ if .Values.healthcheckExtraArgs }}{{ .Values.healthcheckExtraArgs }} {{ end }}--connect --innodb_initialized
+                {{- end }}
             initialDelaySeconds: {{ .Values.startupProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.startupProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.startupProbe.timeoutSeconds }}
@@ -254,6 +291,15 @@ spec:
             - name: galera-scripts
               mountPath: /usr/local/bin/galera-entrypoint.sh
               subPath: galera-entrypoint.sh
+            {{- if include "mariadb.galeraParallel" . }}
+            - name: galera-config
+              mountPath: /etc/mysql/galera-probe.cnf
+              subPath: galera-probe.cnf
+              readOnly: true
+            - name: galera-scripts
+              mountPath: /usr/local/bin/galera-start.sh
+              subPath: galera-start.sh
+            {{- end }}
             {{- end }}
             {{- if and .Values.metrics.enabled .Values.initdbScriptsConfigMap }}
             - name: merged-init-scripts

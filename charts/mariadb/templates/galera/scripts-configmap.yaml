@@ -119,6 +119,174 @@ data:
     
     echo "Checking cluster state..."
     mariadbd --wsrep-recover
-    
+
     echo "Recovery completed"
+  {{- if include "mariadb.galeraParallel" . }}
+  galera-start.sh: |
+    #!/bin/bash
+    # Starts a Galera node when galera.podManagementPolicy is Parallel: every pod of the StatefulSet starts at once.
+    # - If a node of the cluster answers on the Galera port, join it (an empty or outdated datadir gets a state
+    #   transfer).
+    # - Otherwise, elect the node that bootstraps the cluster by its data, never by its ordinal or by the
+    #   safe_to_bootstrap flag: a node that came back with old or no data must not bootstrap and overwrite the others.
+    #   Every node publishes its Galera position ("<uuid>:<seqno>", or "empty") on port 4569. Once every node has
+    #   answered, the node with the highest seqno bootstraps (the lowest ordinal on a tie) and the others join it.
+    #   When every datadir is empty (fresh install), node 0 initialises the database and bootstraps.
+    # - While a node does not answer, wait (not Ready): bootstrapping without it could lose its newer data. To
+    #   bootstrap anyway from a chosen node, create /var/lib/mysql/.bootstrap on its volume (see README_GALERA.md).
+    set -euo pipefail
+
+    DATA_DIR=/var/lib/mysql
+    GRASTATE_FILE=$DATA_DIR/grastate.dat
+    BOOTSTRAP_MARKER=$DATA_DIR/.bootstrap
+    POSITION_PORT=4569
+    POSITION_FILE=/tmp/galera-position
+    # while this file exists, the liveness and startup probes pass: the node waits for its peers, mariadbd is not
+    # started yet
+    WAITING_FILE=/tmp/galera-waiting
+    SST_PROGRESS_FILE=$DATA_DIR/sst_in_progress
+    SELF=${MARIADB_GALERA_NODE_NAME##*-}
+    START_ARGS=()
+    # container args (the chart's args value), passed to every mariadbd invocation like galera-entrypoint.sh does
+    MARIADBD_ARGS=("$@")
+
+    log() { echo "Galera start: $*"; }
+
+    # Galera position of the local data: "<uuid>:<seqno>", or "empty"
+    local_position() {
+        if [ ! -d "$DATA_DIR/mysql" ]; then
+            echo empty
+            return
+        fi
+        local uuid="" seqno="" recovered=""
+        if [ -f "$GRASTATE_FILE" ]; then
+            uuid=$(sed -n 's/^uuid: *//p' "$GRASTATE_FILE")
+            seqno=$(sed -n 's/^seqno: *//p' "$GRASTATE_FILE")
+        fi
+        if [ -z "$seqno" ] || [ "$seqno" = -1 ]; then
+            # not shut down cleanly: recover the position from InnoDB
+            mariadbd --wsrep-recover --log-error=/tmp/wsrep-recover.log "${MARIADBD_ARGS[@]}" >/dev/null 2>&1 || true
+            recovered=$(sed -n 's/.*WSREP: Recovered position: *//p' /tmp/wsrep-recover.log 2>/dev/null | tail -1)
+            if [ -n "$recovered" ]; then
+                echo "$recovered"
+                return
+            fi
+        fi
+        echo "${uuid:-unknown}:${seqno:--1}"
+    }
+
+    # prints the first peer whose Galera port answers
+    galera_peer() {
+        local peer
+        for peer in $GALERA_PEERS; do
+            [[ "$peer" == "$MARIADB_GALERA_NODE_NAME".* ]] && continue
+            if timeout 2 bash -c "exec 3<>/dev/tcp/$peer/4567" 2>/dev/null; then
+                echo "$peer"
+                return 0
+            fi
+        done
+        return 1
+    }
+
+    peer_position() {
+        timeout 3 bash -c "exec 3<>/dev/tcp/$1/$POSITION_PORT; cat <&3" 2>/dev/null
+    }
+
+    stop_waiting() {
+        if [ -n "${PUBLISHER:-}" ]; then
+            kill "$PUBLISHER" 2>/dev/null || true
+        fi
+        rm -f "$WAITING_FILE"
+    }
+
+    join() {
+        stop_waiting
+        log "$1 answers, joining the cluster"
+        # not through docker-entrypoint.sh: it would initialise an empty datadir instead of letting SST fill it
+        exec mariadbd "${START_ARGS[@]}" "${MARIADBD_ARGS[@]}"
+    }
+
+    bootstrap() {
+        stop_waiting
+        log "bootstrapping a new cluster from $MARIADB_GALERA_NODE_NAME ($1)"
+        if [ -f "$GRASTATE_FILE" ]; then
+            sed -i -E 's/^safe_to_bootstrap: *[0-9]+$/safe_to_bootstrap: 1/' "$GRASTATE_FILE"
+        fi
+        # docker-entrypoint.sh initialises an empty datadir (fresh install), then starts mariadbd
+        exec /usr/local/bin/docker-entrypoint.sh --wsrep-new-cluster "${START_ARGS[@]}" "${MARIADBD_ARGS[@]}"
+    }
+
+    touch "$WAITING_FILE"
+    # the SST scripts create sst_in_progress in the datadir while a joiner receives a state transfer, and the liveness
+    # and startup probes pass while it exists. No SST runs before mariadbd starts: remove the one a killed SST left
+    rm -f "$SST_PROGRESS_FILE"
+
+    if [ -f "$BOOTSTRAP_MARKER" ]; then
+        rm -f "$BOOTSTRAP_MARKER"
+        bootstrap "forced by $BOOTSTRAP_MARKER"
+    fi
+
+    POSITION=$(local_position)
+    log "local position: $POSITION"
+    if [ "$POSITION" != empty ] && [ "${POSITION##*:}" != -1 ]; then
+        # lets the node rejoin with an incremental state transfer (IST) after an unclean shutdown
+        START_ARGS=("--wsrep-start-position=$POSITION")
+    fi
+    echo "$POSITION" > "$POSITION_FILE"
+    socat "TCP-LISTEN:$POSITION_PORT,reuseaddr,fork" SYSTEM:"cat $POSITION_FILE" &
+    PUBLISHER=$!
+
+    LAST_MESSAGE=""
+    while true; do
+        if PEER=$(galera_peer); then
+            join "$PEER"
+        fi
+        if [ -f "$BOOTSTRAP_MARKER" ]; then
+            rm -f "$BOOTSTRAP_MARKER"
+            bootstrap "forced by $BOOTSTRAP_MARKER"
+        fi
+
+        # collect the position of every node
+        BEST="" BEST_SEQNO=-2 MISSING="" POSITIONS="" UUIDS="" ALL_EMPTY=true
+        for PEER in $GALERA_PEERS; do
+            POD=${PEER%%.*}
+            INDEX=${POD##*-}
+            if [ "$INDEX" = "$SELF" ]; then
+                P=$POSITION
+            else
+                P=$(peer_position "$PEER") || P=""
+            fi
+            if [ -z "$P" ]; then
+                MISSING="$MISSING $POD"
+                continue
+            fi
+            POSITIONS="$POSITIONS $POD=$P"
+            [ "$P" = empty ] && continue
+            ALL_EMPTY=false
+            UUIDS="$UUIDS ${P%:*}"
+            SEQNO=${P##*:}
+            if [ "$SEQNO" -gt "$BEST_SEQNO" ] || { [ "$SEQNO" -eq "$BEST_SEQNO" ] && [ "$INDEX" -lt "$BEST" ]; }; then
+                BEST=$INDEX
+                BEST_SEQNO=$SEQNO
+            fi
+        done
+
+        if [ -n "$MISSING" ]; then
+            MESSAGE="waiting for$MISSING to answer before electing the node that bootstraps (${POSITIONS# })"
+        elif $ALL_EMPTY; then
+            [ "$SELF" = 0 ] && bootstrap "fresh install: every datadir is empty"
+            MESSAGE="fresh install: waiting for ${MARIADB_GALERA_NODE_NAME%-*}-0 to bootstrap the cluster"
+        elif [ "$(tr ' ' '\n' <<< "$UUIDS" | sed '/^$/d' | sort -u | wc -l)" -gt 1 ]; then
+            MESSAGE="the nodes belong to different clusters (${POSITIONS# }): not bootstrapping, see README_GALERA.md"
+        else
+            [ "$BEST" = "$SELF" ] && bootstrap "highest position: ${POSITIONS# }"
+            MESSAGE="waiting for ${MARIADB_GALERA_NODE_NAME%-*}-$BEST to bootstrap the cluster (highest position: ${POSITIONS# })"
+        fi
+        if [ "$MESSAGE" != "$LAST_MESSAGE" ]; then
+            log "$MESSAGE"
+            LAST_MESSAGE=$MESSAGE
+        fi
+        sleep 3
+    done
+  {{- end }}
 {{- end }}
