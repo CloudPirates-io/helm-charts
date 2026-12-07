@@ -55,4 +55,8 @@ data:
     innodb_doublewrite=1
     query_cache_type=0
     query_cache_size=0
+  galera-probe.cnf: |
+    # client options of the probes, the password comes from the environment (MYSQL_PWD)
+    [mariadb-client]
+    user=root
 {{- end }}

@@ -122,6 +122,19 @@ Generate Galera cluster address list
 {{- end }}
 
 {{/*
+Space-separated FQDNs of the Galera pods, for the bootstrap election of galera-start.sh
+*/}}
+{{- define "mariadb.galeraPeers" -}}
+{{- $fullname := include "mariadb.fullname" . -}}
+{{- $namespace := include "cloudpirates.namespace" . -}}
+{{- $peers := list -}}
+{{- range $i := until (int .Values.galera.replicaCount) -}}
+{{- $peers = append $peers (printf "%s-%d.%s-headless.%s.svc.%s" $fullname $i $fullname $namespace $.Values.clusterDomain) -}}
+{{- end -}}
+{{- join " " $peers -}}
+{{- end }}
+
+{{/*
 Generate Galera cluster name with release context
 */}}
 {{- define "mariadb.galeraClusterName" -}}
@@ -151,4 +164,45 @@ Create the name of the service account to use
 {{- else }}
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
+{{- end }}
+
+{{/*
+Whether the Galera StatefulSet uses the Parallel pod management policy, which also enables the wsrep-aware probes
+*/}}
+{{- define "mariadb.galeraParallel" -}}
+{{- if and .Values.galera.enabled (eq .Values.galera.podManagementPolicy "Parallel") }}true{{ end -}}
+{{- end }}
+
+{{/*
+Validate the Galera values
+*/}}
+{{- define "mariadb.validateValues.galera" -}}
+{{- if and .Values.galera.enabled (not (has .Values.galera.podManagementPolicy (list "OrderedReady" "Parallel"))) }}
+{{- fail (printf "galera.podManagementPolicy must be OrderedReady or Parallel, got %q" (toString .Values.galera.podManagementPolicy)) }}
+{{- end }}
+{{- if and (include "mariadb.galeraParallel" .) .Values.galera.forceSafeToBootstrap }}
+{{- fail "galera.forceSafeToBootstrap would bootstrap every node at once with galera.podManagementPolicy=Parallel: create a .bootstrap file in the datadir of the node to bootstrap instead (see README_GALERA.md)" }}
+{{- end }}
+{{- end }}
+
+{{/*
+Lets the Galera liveness and startup probes pass while the node cannot answer yet but is not stuck: galera-start.sh
+waits for its peers before starting mariadbd, or the node receives a state transfer (the mariabackup and rsync SST
+scripts create sst_in_progress in the datadir, and mariadbd accepts no connection until the transfer ends)
+*/}}
+{{- define "mariadb.galeraStartingGuard" -}}
+[ -f /tmp/galera-waiting ] || [ -f /var/lib/mysql/sst_in_progress ] ||
+{{- end }}
+
+{{/*
+Client options of the Galera probes. Only the node that initialised the cluster has the .my-healthcheck.cnf file of
+docker-entrypoint.sh (nodes that joined by SST do not), so the probes connect as root: user from galera-probe.cnf,
+password from the environment
+*/}}
+{{- define "mariadb.galeraHealthcheck" -}}
+{{- if .Values.auth.enabled }}MYSQL_PWD="$MARIADB_ROOT_PASSWORD" {{ end }}healthcheck.sh --defaults-extra-file=/etc/mysql/galera-probe.cnf{{ with .Values.healthcheckExtraArgs }} {{ . }}{{ end }}
+{{- end }}
+
+{{- define "mariadb.galeraClient" -}}
+{{- if .Values.auth.enabled }}MYSQL_PWD="$MARIADB_ROOT_PASSWORD" {{ end }}mariadb --defaults-extra-file=/etc/mysql/galera-probe.cnf
 {{- end }}
