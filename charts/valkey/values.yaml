@@ -361,6 +361,18 @@ extraEnvVars: []
   #       name: my-secret
   #       key: secret-key
 
+## @param extraVolumes Additional volumes to add to the Valkey pod
+extraVolumes: []
+  # - name: acl
+  #   secret:
+  #     secretName: valkey-acl
+
+## @param extraVolumeMounts Additional volume mounts to add to the Valkey container
+extraVolumeMounts: []
+  # - name: acl
+  #   mountPath: /etc/valkey-acl
+  #   readOnly: true
+
 ## @param extraObjects Array of extra objects to deploy with the release
 extraObjects: []
 # - apiVersion: v1
