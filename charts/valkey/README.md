@@ -327,10 +327,12 @@ When `sentinel.masterProxy.enabled` is set, the `<release>-master` Service alway
 
 ### Additional Configuration
 
-| Parameter      | Description                                                             | Default |
-| -------------- | ----------------------------------------------------------------------- | ------- |
-| `extraEnvVars` | Additional environment variables to set                                 | `[]`    |
-| `extraObjects` | A list of additional Kubernetes objects to deploy alongside the release | `[]`    |
+| Parameter           | Description                                                             | Default |
+| ------------------- | ----------------------------------------------------------------------- | ------- |
+| `extraEnvVars`      | Additional environment variables to set                                 | `[]`    |
+| `extraVolumes`      | Additional volumes to add to the Valkey pod                             | `[]`    |
+| `extraVolumeMounts` | Additional volume mounts to add to the Valkey container                 | `[]`    |
+| `extraObjects`      | A list of additional Kubernetes objects to deploy alongside the release | `[]`    |
 
 #### Extra Objects
 
