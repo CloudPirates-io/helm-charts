@@ -1,0 +1,33 @@
+suite: test redis master discovery annotations
+templates:
+  - sentinel-master-deployment.yaml
+set:
+  architecture: replication
+  sentinel:
+    enabled: true
+    masterService:
+      enabled: true
+tests:
+  - it: should render commonAnnotations on the discovery Deployment
+    set:
+      commonAnnotations:
+        example.com/team: platform
+        example.com/release: "{{ .Release.Name }}"
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            example.com/team: platform
+            example.com/release: RELEASE-NAME
+
+  - it: should omit Deployment annotations but keep podAnnotations when commonAnnotations is empty
+    set:
+      podAnnotations:
+        example.com/pod: "true"
+    asserts:
+      - notExists:
+          path: metadata.annotations
+      - equal:
+          path: spec.template.metadata.annotations
+          value:
+            example.com/pod: "true"
