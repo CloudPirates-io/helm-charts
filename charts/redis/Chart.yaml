@@ -2,7 +2,7 @@ apiVersion: v2
 name: redis
 description: An open source, in-memory data structure store used as a database, cache, and message broker.
 type: application
-version: 0.42.7
+version: 0.42.8
 appVersion: "8.12.2"
 keywords:
   - redis
@@ -41,8 +41,8 @@ annotations:
     - name: Maintainer CloudPirates
       url: https://www.cloudpirates.io
   artifacthub.io/changes: |-
-    - kind: added
-      description: "Add optional runtimeClassName support for all Redis workloads (StatefulSet/Deployment, sentinel master-discovery Deployment, cluster init Job); field is omitted when empty so existing deployments are unaffected"
+    - kind: fixed
+      description: "Apply commonAnnotations to the Sentinel master discovery Deployment."
       links:
         - name: "Changelog"
           url: "https://github.com/CloudPirates-io/helm-charts/blob/main/charts/redis/CHANGELOG.md"
