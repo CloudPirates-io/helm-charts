@@ -45,7 +45,7 @@ data:
     {{- end }}
 
     # --- Storage ---
-    log.dirs={{ .Values.persistence.dataDir | default "/var/lib/kafka/data" }}
+    log.dirs={{ .Values.persistence.dataDir | default "/var/lib/kafka/data/logs" }}
 
     # --- Topic defaults ---
     {{- /* Replication can never exceed the broker count, so clamp every factor to

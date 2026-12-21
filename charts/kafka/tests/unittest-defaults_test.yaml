@@ -260,7 +260,7 @@ tests:
     asserts:
       - equal:
           path: spec.template.spec.containers[0].volumeMounts[0].mountPath
-          value: /var/lib/kafka
+          value: /var/lib/kafka/data
 
   - it: should mount a writable emptyDir at /opt/kafka/logs (hardened-image log dir)
     template: statefulset.yaml
