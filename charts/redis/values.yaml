@@ -785,6 +785,8 @@ serviceAccount:
   automountServiceAccountToken: false
   ## @param serviceAccount.annotations Additional custom annotations for the ServiceAccount
   annotations: {}
+  ## @param serviceAccount.imagePullSecrets Image pull secrets to add to the ServiceAccount
+  imagePullSecrets: []
 
 ## @section Network Policy
 networkPolicy:

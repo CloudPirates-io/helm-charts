@@ -169,6 +169,8 @@ serviceAccount:
   annotations: {}
   ## @param serviceAccount.automountToken Enable automounting of the Service Account token
   automountToken: false
+  ## @param serviceAccount.imagePullSecrets Image pull secrets to add to the Service Account
+  imagePullSecrets: []
 
 ## @section Ingress configuration
 ingress:

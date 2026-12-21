@@ -170,6 +170,7 @@ Configure Valkey as a replica of an external Redis/Valkey server. This is useful
 | `serviceAccount.name`           | Name of the Service Account                      | `""`    |
 | `serviceAccount.annotations`    | Annotations to add to the Service Account        | `{}`    |
 | `serviceAccount.automountToken` | Enable automounting of the Service Account token | `false` |
+| `serviceAccount.imagePullSecrets` | Image pull secrets to add to the Service Account | `[]` |
 
 ### Ingress configuration
 
