@@ -291,6 +291,16 @@ user sentinel on >sentinelpassword allchannels +multi +slaveof +ping +exec +subs
 | `metrics.serviceMonitor.selector`          | Prometheus instance selector labels                                                     | `{}`                       |
 | `metrics.serviceMonitor.annotations`       | Additional custom annotations for the ServiceMonitor                                    | `{}`                       |
 | `metrics.serviceMonitor.namespaceSelector` | Namespace selector for ServiceMonitor                                                   | `{}`                       |
+| `metrics.podMonitor.enabled`               | Create a PodMonitor resource for scraping metrics using Prometheus Operator             | `false`                    |
+| `metrics.podMonitor.namespace`             | Namespace in which to create the PodMonitor resource                                    | `""`                       |
+| `metrics.podMonitor.interval`              | Interval at which metrics should be scraped                                             | `30s`                      |
+| `metrics.podMonitor.scrapeTimeout`         | Timeout after which the scrape is ended                                                 | `""`                       |
+| `metrics.podMonitor.relabelings`           | Specify additional relabeling of metrics                                                | `[]`                       |
+| `metrics.podMonitor.metricRelabelings`     | Specify additional metric relabeling of metrics                                         | `[]`                       |
+| `metrics.podMonitor.honorLabels`           | Honor metrics labels                                                                    | `false`                    |
+| `metrics.podMonitor.labels`                | Additional labels for the PodMonitor, e.g. for the Prometheus instance selector         | `{}`                       |
+| `metrics.podMonitor.annotations`           | Additional custom annotations for the PodMonitor                                        | `{}`                       |
+| `metrics.podMonitor.namespaceSelector`     | Namespace selector for PodMonitor. Defaults to the release namespace if `metrics.podMonitor.namespace` is set | `{}`                       |
 
 ### Pod Disruption Budget
 
@@ -507,6 +517,7 @@ user default on >sentinelpassword ~* &* +@all
 | `serviceAccount.annotations`                  | Additional custom annotations for the ServiceAccount                                                                                    | `{}`    |
 | `serviceAccount.automountServiceAccountToken` | Automount service account token inside the Redis pods and the cluster-init Job                                                          | `false` |
 | `serviceAccount.create`                       | Enable the creation of a ServiceAccount                                                                                                 | `false` |
+| `serviceAccount.imagePullSecrets`             | Image pull secrets to add to the ServiceAccount                                                                                         | `[]`    |
 | `serviceAccount.name`                         | Name of the ServiceAccount to use. If not set and `serviceAccount.create` is `true`, a name is generated using the `fullname` template. | `""`    |
 
 ### Additional Configuration

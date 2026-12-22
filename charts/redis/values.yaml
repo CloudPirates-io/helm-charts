@@ -774,6 +774,28 @@ metrics:
     annotations: {}
     ## @param metrics.serviceMonitor.namespaceSelector Namespace selector for ServiceMonitor
     namespaceSelector: {}
+  ## Prometheus PodMonitor configuration
+  podMonitor:
+    ## @param metrics.podMonitor.enabled Create a PodMonitor resource for scraping metrics using Prometheus Operator
+    enabled: false
+    ## @param metrics.podMonitor.namespace Namespace in which to create the PodMonitor resource
+    namespace: ""
+    ## @param metrics.podMonitor.interval Interval at which metrics should be scraped
+    interval: 30s
+    ## @param metrics.podMonitor.scrapeTimeout Timeout after which the scrape is ended
+    scrapeTimeout: ""
+    ## @param metrics.podMonitor.relabelings Specify additional relabeling of metrics
+    relabelings: []
+    ## @param metrics.podMonitor.metricRelabelings Specify additional metric relabeling of metrics
+    metricRelabelings: []
+    ## @param metrics.podMonitor.honorLabels Honor metrics labels
+    honorLabels: false
+    ## @param metrics.podMonitor.labels Additional labels for the PodMonitor, e.g. for the Prometheus instance selector
+    labels: {}
+    ## @param metrics.podMonitor.annotations Additional custom annotations for the PodMonitor
+    annotations: {}
+    ## @param metrics.podMonitor.namespaceSelector Namespace selector for PodMonitor. Defaults to the release namespace if `metrics.podMonitor.namespace` is set
+    namespaceSelector: {}
 
 ## @section Service Account
 serviceAccount:
@@ -785,6 +807,8 @@ serviceAccount:
   automountServiceAccountToken: false
   ## @param serviceAccount.annotations Additional custom annotations for the ServiceAccount
   annotations: {}
+  ## @param serviceAccount.imagePullSecrets Image pull secrets to add to the ServiceAccount
+  imagePullSecrets: []
 
 ## @section Network Policy
 networkPolicy:
