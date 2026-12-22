@@ -26,7 +26,7 @@ image:
   ## @param image.repository Redis image repository
   repository: redis
   ## @param image.tag Redis image tag
-  tag: "8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030"
+  tag: "8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a"
   ## @param image.pullPolicy Redis image pull policy
   pullPolicy: Always
 
@@ -299,7 +299,7 @@ persistence:
   ## @param persistence.subPath The subdirectory of the volume to mount to
   ## Useful in dev environments and one PV for multiple services
   subPath: ""
-  ## @param Map of labels to add to the Persistent Volume Claims (PVCs)
+  ## @param persistence.labels Map of labels to add to the Persistent Volume Claims (PVCs)
   labels: {}
 
 ## @section Volume Permissions
@@ -509,7 +509,7 @@ sentinel:
     ## @param sentinel.image.repository Redis Sentinel image repository
     repository: redis
     ## @param sentinel.image.tag Redis Sentinel image tag
-    tag: "8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030"
+    tag: "8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a"
     ## @param sentinel.image.pullPolicy Redis Sentinel image pull policy
     pullPolicy: Always
   ## @param sentinel.config.announceHostnames Use the hostnames instead of the IP in "announce-ip" commands
@@ -704,7 +704,7 @@ initContainer:
 metrics:
   ## @param metrics.enabled Start a sidecar prometheus exporter to expose Redis metrics
   enabled: false
-  ## @param metrics.tls.enabled Enable TLS for the metrics exporter endpoint
+  ## @param metrics.tls Enable TLS for the metrics exporter endpoint
   tls: false
   image:
     ## @param metrics.image.registry Redis exporter image registry
