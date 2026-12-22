@@ -1,0 +1,63 @@
+suite: test mongodb network policy
+templates:
+  - metrics-networkpolicy.yaml
+release:
+  name: test
+set:
+  metrics:
+    enabled: true
+  networkPolicy:
+    enabled: true
+tests:
+  - it: should not render when the network policy is disabled
+    set:
+      networkPolicy:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should keep the MongoDB port reachable
+    asserts:
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: mongodb
+            app.kubernetes.io/instance: test
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - port: 27017
+                  protocol: TCP
+                - port: 9216
+                  protocol: TCP
+
+  - it: should limit both ports to allowedSources and keep the release connected
+    set:
+      networkPolicy:
+        allowedSources:
+          - namespaceSelector:
+              matchLabels:
+                monitoring: enabled
+    asserts:
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - port: 27017
+                  protocol: TCP
+                - port: 9216
+                  protocol: TCP
+              from:
+                - namespaceSelector:
+                    matchLabels:
+                      monitoring: enabled
+            - ports:
+                - port: 27017
+                  protocol: TCP
+              from:
+                - podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: mongodb
+                      app.kubernetes.io/instance: test
