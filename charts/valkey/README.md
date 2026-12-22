@@ -85,7 +85,7 @@ The following table lists the configurable parameters of the Valkey chart and th
 | ------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `image.registry`   | Valkey image registry                             | `docker.io`                                                                                  |
 | `image.repository` | Valkey image repository                           | `valkey/valkey`                                                                              |
-| `image.tag`        | Valkey image tag (immutable tags are recommended) | `"9.1.0-alpine3.23@sha256:a35428eba9043cc0b79dbe54100f0c92784f2de00ad09b01182bfb1c5c83d1bd"` |
+| `image.tag`        | Valkey image tag (immutable tags are recommended) | `"9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c"` |
 | `image.pullPolicy` | Valkey image pull policy                          | `IfNotPresent`                                                                               |
 
 ### Common configuration
@@ -265,7 +265,7 @@ Configure Valkey as a replica of an external Redis/Valkey server. This is useful
 | `metrics.enabled`                          | Start a sidecar prometheus exporter to expose Valkey metrics                    | `false`                    |
 | `metrics.image.registry`                   | Valkey exporter image registry                                                  | `docker.io`                |
 | `metrics.image.repository`                 | Valkey exporter image repository                                                | `oliver006/redis_exporter` |
-| `metrics.image.tag`                        | Valkey exporter image tag                                                       | `v1.80.1-alpine`           |
+| `metrics.image.tag`                        | Valkey exporter image tag                                                       | `"v1.100.0-alpine@sha256:a6fbd5a676ba44e02261aec7796a8e3a8ac53868204133cbaf6d475bac73be77"`           |
 | `metrics.image.pullPolicy`                 | Valkey exporter image pull policy                                               | `Always`                   |
 | `metrics.resources`                        | Resource limits and requests for metrics container                              | `{}`                       |
 | `metrics.extraEnvVars`                     | Additional environment variables to set for the metrics exporter container      | `[]`                       |
@@ -294,7 +294,7 @@ When `sentinel.masterProxy.enabled` is set, the `<release>-master` Service alway
 | `sentinel.enabled`                   | Enable Valkey Sentinel for high availability                                        | `false`                                                                                      |
 | `sentinel.image.registry`            | Valkey Sentinel image registry                                                      | `docker.io`                                                                                  |
 | `sentinel.image.repository`          | Valkey Sentinel image repository                                                    | `valkey/valkey`                                                                              |
-| `sentinel.image.tag`                 | Valkey Sentinel image tag                                                           | `"9.1.0-alpine3.23@sha256:a35428eba9043cc0b79dbe54100f0c92784f2de00ad09b01182bfb1c5c83d1bd"` |
+| `sentinel.image.tag`                 | Valkey Sentinel image tag                                                           | `"9.1.0-alpine3.23@sha256:c9b77919daeba2c02ad954d0c844cc4e7142069d177b89c5fd771f405daf9e02"` |
 | `sentinel.image.pullPolicy`          | Valkey Sentinel image pull policy                                                   | `Always`                                                                                     |
 | `sentinel.config.announceHostnames`  | Use the hostnames instead of the IP in "announce-ip" commands                       | `true`                                                                                       |
 | `sentinel.masterName`                | Name of the master server                                                           | `mymaster`                                                                                   |
@@ -312,7 +312,7 @@ When `sentinel.masterProxy.enabled` is set, the `<release>-master` Service alway
 | `sentinel.masterProxy.enabled`             | Enable a stable master endpoint for non-Sentinel-aware clients via an HAProxy sidecar | `false`     |
 | `sentinel.masterProxy.image.registry`      | HAProxy image registry                                                                | `docker.io` |
 | `sentinel.masterProxy.image.repository`    | HAProxy image repository                                                              | `haproxy`   |
-| `sentinel.masterProxy.image.tag`           | HAProxy image tag                                                                     | `3.0-alpine`|
+| `sentinel.masterProxy.image.tag`           | HAProxy image tag                                                                     | `"3.5-alpine@sha256:41a4f3b35868f48abfb9627e7a4d488da2b81874a3c9d2e53b0d3493a09e31a1"`|
 | `sentinel.masterProxy.image.pullPolicy`    | HAProxy image pull policy                                                             | `IfNotPresent` |
 | `sentinel.masterProxy.containerPort`       | Port the HAProxy sidecar listens on                                                   | `6380`      |
 | `sentinel.masterProxy.checkInterval`       | Health check interval (HAProxy `inter`)                                               | `"1s"`      |
