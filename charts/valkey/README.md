@@ -6,6 +6,11 @@
 
 High performance in-memory data structure store, fork of Redis. Valkey is an open-source, high-performance key/value datastore that supports a variety of workloads such as caching, message queues, and can act as a primary database.
 
+> [!IMPORTANT]
+> **This chart is in maintenance mode.** The Valkey project now provides an official Helm chart at [valkey-io/valkey-helm](https://github.com/valkey-io/valkey-helm).
+>
+> We will keep publishing new versions of this chart to ship Valkey image updates and fixes, but we will no longer implement new features. We recommend that new installations use the official chart and that existing users plan their move to it.
+
 ## Prerequisites
 
 - Kubernetes 1.24+
