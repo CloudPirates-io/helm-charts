@@ -97,7 +97,7 @@ cosign verify --key cosign.pub registry-1.docker.io/cloudpirates/redis:<version>
 | ------------------ | ---------------------- | ------------------------------------------------------------------------------- |
 | `image.registry`   | Redis image registry   | `docker.io`                                                                     |
 | `image.repository` | Redis image repository | `redis`                                                                         |
-| `image.tag`        | Redis image tag        | `8.4.0@sha256:43355efd22490e31ca14b9d569367d05121e2be61fd8e47937563ae2a80952ae` |
+| `image.tag`        | Redis image tag        | `"8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a"` |
 | `image.pullPolicy` | Image pull policy      | `Always`                                                                        |
 
 ### Common Parameters
@@ -114,6 +114,10 @@ cosign verify --key cosign.pub registry-1.docker.io/cloudpirates/redis:<version>
 | `replicaCount`         | Number of Redis instances (when `architecture=replication\|cluster`). As cluster or replication with Sentinel: total instances. Replication without Sentinel: 1 master + (n-1) replicas | `3`             |
 | `clusterReplicaCount`  | Number of replicas to be created for each master when `architecture=cluster`.                                                                                                           | `0`             |
 | `revisionHistoryLimit` | Number of revisions to keep in history for rollback (set to 0 for unlimited)                                                                                                            | `10`            |
+| `updateStrategy.type` | StatefulSet update strategy type (`RollingUpdate` or `OnDelete`) | `RollingUpdate` |
+| `updateStrategy.rollingUpdate.maxUnavailable` | Maximum number of pods that can be unavailable during update (only when `type=RollingUpdate`). Left unset by default since the `MaxUnavailableStatefulSet` feature gate is disabled on some managed Kubernetes offerings (e.g. GKE) | `""` |
+| `useDeployment` | Use a Deployment instead of a StatefulSet for Redis nodes | `false` |
+| `ipFamily` | IP family to use for replica and sentinel announce IPs. Allowed values: `auto`, `ipv4`, `ipv6` | `auto` |
 
 ### Pod labels and annotations
 
@@ -131,6 +135,11 @@ cosign verify --key cosign.pub registry-1.docker.io/cloudpirates/redis:<version>
 | `service.port`        | Redis service port             | `6379`      |
 | `service.nodePort`    | NodePort value for NodePort and LoadBalancer service types | `""` |
 | `service.clusterPort` | Redis cluster service port     | `16379`     |
+| `service.ipFamilies` | List of IP families (e.g. `[IPv4]`, `[IPv6]`, `[IPv4,IPv6]`) | `[]` |
+| `service.ipFamilyPolicy` | IP family policy (`SingleStack`, `PreferDualStack`, `RequireDualStack`) | `""` |
+| `service.headless.annotations` | Additional custom annotations for Redis headless service | `{}` |
+| `service.headless.ipFamilies` | List of IP families for the headless service | `[]` |
+| `service.headless.ipFamilyPolicy` | IP family policy for the headless service | `""` |
 
 ### Authentication
 
@@ -141,7 +150,7 @@ cosign verify --key cosign.pub registry-1.docker.io/cloudpirates/redis:<version>
 | `auth.metrics`                   | Enable authentication for Redis metrics sidecar              | `true`  |
 | `auth.password`                  | Redis password (if empty, random password will be generated) | `""`    |
 | `auth.existingSecret`            | Name of existing secret containing Redis password            | `""`    |
-| `auth.existingSecretPasswordKey` | Key in existing secret containing Redis password             | `""`    |
+| `auth.existingSecretPasswordKey` | Key in existing secret containing Redis password             | `"redis-password"`|
 | `auth.acl.enabled`               | Enable custom ACL rules from a secret file                   | `false` |
 | `auth.acl.existingSecret`        | Name of existing secret containing ACL rules                 | `""`    |
 | `auth.acl.existingSecretACLKey`  | Key in existing secret containing ACL rules                  | `""`    |
@@ -229,13 +238,24 @@ user sentinel on >sentinelpassword allchannels +multi +slaveof +ping +exec +subs
 
 | Parameter | Description | Default |
 | --------- | ----------- | ------- |
-| `cluster.announceHostnames` | Enable hostname-based announcements for Redis Cluster (recommended for Kubernetes). When enabled, Redis announces pod hostnames instead of IPs, making the cluster more resilient to pod restarts | `false` |
+| `cluster.announceHostnames` | Enable hostname-based announcements for Redis Cluster (recommended for Kubernetes). When enabled, Redis announces pod hostnames instead of IPs, making the cluster more resilient to pod restarts | `true` |
 | `cluster.announceHostnamesOverride` | Map of hostnames to announce for Redis Cluster topology. Overrides the default behavior of announcing pod hostnames. Useful for external access with LoadBalancers. Only works if `announceHostnames` is `true` (e.g. `0: foo-bar-0`) | `{}` |
 | `cluster.announceIpsOverride` | Map of IPs to announce for Redis Cluster topology. Overrides the default behavior of announcing pod IPs. Useful for external access with LoadBalancers. Only works if `announceHostnames` is `false` (e.g. `0: 1.2.3.4`) | `{}` |
 | `cluster.startupSleepTime` | Seconds to sleep in the init container before configuring Redis Cluster. Useful when persistence is disabled: gives the cluster time to detect a failed master and elect a new one before the restarting pod rejoins, preventing the old master from re-entering as master with an empty dataset. Set to `0` to disable | `0` |
 | `cluster.refreshNodesConfIPs` | Re-resolve peer IPs in the persisted `nodes.conf` on container start, so a cluster whose pods were all stopped and started again can re-form with the new pod IPs. Only applies when `cluster.announceHostnames` is `true` and external access is disabled | `true` |
 | `cluster.config.nodeTimeout` | Cluster node timeout in milliseconds | `15000` |
 | `cluster.config.requireFullCoverage` | Require full coverage to accept queries | `true` |
+| `cluster.externalAccess.enabled` | Enable external access to the Redis cluster from outside the Kubernetes cluster | `false` |
+| `cluster.externalAccess.addresses` | External address (IP or hostname) announced by each node, one entry per pod ordinal (pod-0 first) | `[]` |
+| `cluster.externalAccess.port` | External client port announced by each node (defaults to `service.port`) | `""` |
+| `cluster.externalAccess.busPort` | External cluster bus port announced by each node (defaults to `service.clusterPort`) | `""` |
+| `cluster.externalAccess.service.enabled` | Create one Service per pod to expose the nodes externally | `true` |
+| `cluster.externalAccess.service.type` | Service type for the per-pod external services (`LoadBalancer` or `NodePort`) | `LoadBalancer` |
+| `cluster.externalAccess.service.loadBalancerIPs` | Static LoadBalancer IP per pod ordinal (used when `service.type=LoadBalancer`) | `[]` |
+| `cluster.externalAccess.service.loadBalancerSourceRanges` | Source ranges allowed on the per-pod LoadBalancer services | `[]` |
+| `cluster.externalAccess.service.nodePorts` | Client nodePort per pod ordinal (used when `service.type=NodePort`) | `[]` |
+| `cluster.externalAccess.service.busNodePorts` | Cluster bus nodePort per pod ordinal (used when `service.type=NodePort`) | `[]` |
+| `cluster.externalAccess.service.annotations` | Annotations for the per-pod external services | `{}` |
 
 ### Metrics
 
@@ -244,7 +264,7 @@ user sentinel on >sentinelpassword allchannels +multi +slaveof +ping +exec +subs
 | `metrics.enabled`                          | Start a sidecar Prometheus exporter to expose Redis metrics                             | `false`                    |
 | `metrics.image.registry`                   | Redis exporter image registry                                                           | `docker.io`                |
 | `metrics.image.repository`                 | Redis exporter image repository                                                         | `oliver006/redis_exporter` |
-| `metrics.image.tag`                        | Redis exporter image tag                                                                | `v1.80.1-alpine`           |
+| `metrics.image.tag`                        | Redis exporter image tag                                                                | `"v1.100.0-alpine@sha256:a6fbd5a676ba44e02261aec7796a8e3a8ac53868204133cbaf6d475bac73be77"`           |
 | `metrics.image.pullPolicy`                 | Redis exporter image pull policy                                                        | `Always`                   |
 | `metrics.resources`                        | Resource limits and requests for metrics container                                      | `{}`                       |
 | `metrics.extraArgs`                        | Extra arguments for Redis exporter (e.g. `--redis.addr`, `--web.listen-address`)        | `[]`                       |
@@ -259,6 +279,8 @@ user sentinel on >sentinelpassword allchannels +multi +slaveof +ping +exec +subs
 | `metrics.service.loadBalancerSourceRanges` | Addresses allowed when metrics service is `LoadBalancer`                                | `[]`                       |
 | `metrics.service.clusterIP`                | Static clusterIP or None for headless services when metrics service type is `ClusterIP` | `""`                       |
 | `metrics.service.nodePort`                 | NodePort value for LoadBalancer and NodePort service types                              | `""`                       |
+| `metrics.service.ipFamilies` | List of IP families for the metrics service | `[]` |
+| `metrics.service.ipFamilyPolicy` | IP family policy for the metrics service | `""` |
 | `metrics.serviceMonitor.enabled`           | Create ServiceMonitor resource(s) for scraping metrics using Prometheus Operator        | `false`                    |
 | `metrics.serviceMonitor.namespace`         | Namespace in which to create ServiceMonitor resource(s)                                 | `""`                       |
 | `metrics.serviceMonitor.interval`          | Interval at which metrics should be scraped                                             | `30s`                      |
@@ -288,6 +310,16 @@ user sentinel on >sentinelpassword allchannels +multi +slaveof +ping +exec +subs
 | `pdb.minAvailable`   | Minimum number/percentage of pods that should remain scheduled | `1`     |
 | `pdb.maxUnavailable` | Maximum number/percentage of pods that may be made unavailable. Takes precedence over `pdb.minAvailable` | `""`    |
 
+### Network Policy
+
+| Parameter | Description | Default |
+| --------- | ----------- | ------- |
+| `networkPolicy.enabled` | Enable NetworkPolicy | `false` |
+| `networkPolicy.allowExternal` | Allow external traffic | `true` |
+| `networkPolicy.egressEnabled` | Enable egress rules in NetworkPolicy | `true` |
+| `networkPolicy.extraIngress` | Additional ingress rules | `[]` |
+| `networkPolicy.extraEgress` | Additional egress rules | `[]` |
+
 ### Persistence
 
 | Parameter                   | Description                                                 | Default         |
@@ -300,7 +332,13 @@ user sentinel on >sentinelpassword allchannels +multi +slaveof +ping +exec +subs
 | `persistence.annotations`   | Annotations for persistent volume claims                    | `{}`            |
 | `persistence.existingClaim` | The name of an existing PVC to use for persistence          | `""`            |
 | `persistence.subPath`       | The subdirectory of the volume to mount to                  | `""`            |
-| `persistence.labels`        | Map of labels to add to the Persistent Volume Claims (PVCs) | `""`            |
+| `persistence.labels`        | Map of labels to add to the Persistent Volume Claims (PVCs) | `{}`            |
+| `volumePermissions.enabled` | Enable init container that changes the owner of the PV mount point | `false` |
+| `volumePermissions.image.registry` | Volume permissions init container image registry | `docker.io` |
+| `volumePermissions.image.repository` | Volume permissions init container image repository | `busybox` |
+| `volumePermissions.image.tag` | Volume permissions init container image tag | `"1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4"` |
+| `volumePermissions.image.pullPolicy` | Volume permissions init container image pull policy | `IfNotPresent` |
+| `volumePermissions.resources` | Resource limits and requests for the volume permissions init container | `{}` |
 
 ### Persistent Volume Claim Retention Policy
 
@@ -326,6 +364,7 @@ user sentinel on >sentinelpassword allchannels +multi +slaveof +ping +exec +subs
 | `affinity`                       | Affinity rules for pod assignment                                                          | `{}`    |
 | `terminationGracePeriodSeconds`  | Seconds Kubernetes waits for pod to terminate gracefully (recommended: 60 for Sentinel)   | `30`    |
 | `topologySpreadConstraints`      | Topology spread constraints for pod assignment                                             | `[]`    |
+| `runtimeClassName` | Runtime class for pods (leave empty to use cluster default) | `""` |
 
 ### Security Context
 
@@ -366,6 +405,17 @@ user sentinel on >sentinelpassword allchannels +multi +slaveof +ping +exec +subs
 | `readinessProbe.failureThreshold`    | Number of failures before pod is marked unready | `6`     |
 | `readinessProbe.successThreshold`    | Number of successes to mark probe as successful | `1`     |
 
+#### Startup Probe
+
+| Parameter | Description | Default |
+| --------- | ----------- | ------- |
+| `startupProbe.enabled` | Enable startup probe | `false` |
+| `startupProbe.initialDelaySeconds` | Initial delay before starting probes | `10` |
+| `startupProbe.periodSeconds` | How often to perform the probe | `10` |
+| `startupProbe.timeoutSeconds` | Timeout for each probe attempt | `5` |
+| `startupProbe.failureThreshold` | Number of failures before pod is restarted (30 * 10s = 5 minutes) | `30` |
+| `startupProbe.successThreshold` | Number of successes to mark probe as successful | `1` |
+
 ### Redis Sentinel Configuration (High Availability)
 
 Redis Sentinel provides high availability for Redis through automatic failover. When enabled in `replication` mode, Sentinel monitors the master and replicas, and promotes a replica to master if the current master becomes unavailable. When disabled with `replication` mode, pod-0 is always the master.
@@ -375,7 +425,7 @@ Redis Sentinel provides high availability for Redis through automatic failover. 
 | `sentinel.enabled`                            | Enable Redis Sentinel for high availability. When disabled, pod-0 is master (manual failover) | `false`     |
 | `sentinel.image.registry`                     | Redis Sentinel image registry                                                                 | `docker.io` |
 | `sentinel.image.repository`                   | Redis Sentinel image repository                                                               | `redis`     |
-| `sentinel.image.tag`                          | Redis Sentinel image tag                                                                      | `8.8.1`     |
+| `sentinel.image.tag`                          | Redis Sentinel image tag                                                                      | `"8.12.2@sha256:f0f308ce3b9a22a57e11df9e8d7fdfc48daf4351c3ca3d2c017a2fb0e9df071a"`    |
 | `sentinel.image.pullPolicy`                   | Sentinel image pull policy                                                                    | `Always`    |
 | `sentinel.config.announceHostnames`           | Use the hostnames instead of the IP in "announce-ip" commands                                 | `true`      |
 | `sentinel.masterName`                         | Name of the master server                                                                     | `mymaster`  |
@@ -384,14 +434,17 @@ Redis Sentinel provides high availability for Redis through automatic failover. 
 | `sentinel.discoveryHosts`                     | Extra Sentinel addresses (`host` or `host:port`) asked for the master on startup (multi-cluster) | `[]`        |
 | `sentinel.discoverySelfHost`                  | Address the Sentinels report when this release is the master; a pod then waits for a restarting remote master instead of starting as a second one | `""`        |
 | `sentinel.discoveryBootstrapHost`             | Address of the one release allowed to start as master when no Sentinel of the group answers; the other releases start as its replicas | `""`        |
+| `sentinel.discoveryTimeout` | Timeout in seconds for each redis-cli call during master discovery, enforced with timeout(1) so images with redis-cli older than 7.4 work (prevents long TCP timeouts during initial bootstrap) | `3` |
 | `sentinel.quorum`                             | Number of Sentinels needed to agree on master failure                                         | `2`         |
-| `sentinel.downAfterMilliseconds`              | Time in ms after master is declared down                                                      | `30000`     |
-| `sentinel.failoverTimeout`                    | Timeout for failover in ms                                                                    | `180000`    |
+| `sentinel.downAfterMilliseconds`              | Time in ms after master is declared down                                                      | `1500`      |
+| `sentinel.failoverTimeout`                    | Timeout for failover in ms                                                                    | `15000`     |
 | `sentinel.parallelSyncs`                      | Number of replicas to reconfigure during failover                                             | `1`         |
-| `sentinel.loglevel`                           | Sentinel log level (debug, verbose, notice, warning). When 'debug', full config is logged     | `notice`    |
+| `sentinel.config.loglevel`                    | Sentinel log level (debug, verbose, notice, warning). When 'debug', full config is logged     | `notice`    |
 | `sentinel.port`                               | Sentinel port                                                                                 | `26379`     |
 | `sentinel.service.type`                       | Kubernetes service type for Sentinel                                                          | `ClusterIP` |
 | `sentinel.service.port`                       | Sentinel service port                                                                         | `26379`     |
+| `sentinel.service.ipFamilies` | List of IP families for the sentinel service | `[]` |
+| `sentinel.service.ipFamilyPolicy` | IP family policy for the sentinel service | `""` |
 | `sentinel.resources`                          | Resource limits and requests for Sentinel pods                                                | `{}`        |
 | `sentinel.extraVolumeMounts`                  | Additional volume mounts for Sentinel container                                               | `[]`        |
 | `sentinel.redisShutdownWaitFailover`          | Whether Redis waits for Sentinel failover before shutdown (zero-downtime upgrades)            | `true`      |
@@ -408,6 +461,17 @@ Redis Sentinel provides high availability for Redis through automatic failover. 
 | `sentinel.readinessProbe.timeoutSeconds`      | Timeout for each probe attempt                                                                | `5`         |
 | `sentinel.readinessProbe.failureThreshold`    | Number of failures before pod is marked unready                                               | `6`         |
 | `sentinel.readinessProbe.successThreshold`    | Number of successes to mark probe as successful                                               | `1`         |
+| `sentinel.masterService.enabled` | Enable dynamic master service for non-Sentinel-aware clients | `false` |
+| `sentinel.masterService.type` | Kubernetes service type for master service (defaults to `service.type` if not set) | `""` |
+| `sentinel.masterService.annotations` | Additional custom annotations for master service | `{}` |
+| `sentinel.masterService.ipFamilies` | List of IP families for the sentinel master service | `[]` |
+| `sentinel.masterService.ipFamilyPolicy` | IP family policy for the sentinel master service | `""` |
+| `sentinel.masterService.checkInterval` | Interval in seconds to check for master changes | `60` |
+| `sentinel.masterService.image.repository` | Image for master discovery deployment | `alpine/kubectl` |
+| `sentinel.masterService.image.tag` | Image tag for master discovery deployment | `"1.37.4@sha256:136244cac5bf940974aaf48ff41e9a97337d1c48414609a0bdabad914f483fba"` |
+| `sentinel.masterService.image.pullPolicy` | Image pull policy for master discovery deployment | `IfNotPresent` |
+| `sentinel.masterService.resources` | Resource limits and requests for master discovery deployment | `{}` |
+| `sentinel.masterService.verbose` | Enable verbose logging for master discovery | `false` |
 | `sentinel.masterService.affinity`             | Affinity rules for the master discovery deployment (defaults to `affinity` if not set)        | `{}`        |
 
 ### Sentinel ACL Configuration
@@ -468,6 +532,11 @@ user default on >sentinelpassword ~* &* +@all
 | `extraInitContainers` | Additional init containers to add to the pod                            | `[]`    |
 | `extraContainers`     | Additional containers to add to the pod                                 | `[]`    |
 | `dnsConfig`           | DNS configuration for the pod                                           | `{}`    |
+| `extraConfig` | Additional Redis configuration to be appended to the generated config | `""` |
+| `extraFlags` | Additional command-line flags to pass to redis-server | `[]` |
+| `externalMaster.enabled` | Bootstrap Redis pods as replicas of an external master (`architecture=replication` only) | `false` |
+| `externalMaster.host` | Hostname or IP of the external Redis master to replicate from | `""` |
+| `externalMaster.port` | Port of the external Redis master (defaults to `service.port`) | `""` |
 
 ### Custom Scripts and Hooks
 
@@ -489,6 +558,8 @@ user default on >sentinelpassword ~* &* +@all
 | `clusterInitJob.tolerations`  | Tolerations for the clusterInit Job (defaults to `.Values.tolerations` if unset)   | `[]`    |
 | `clusterInitJob.affinity`     | Affinity rules for the clusterInit Job (defaults to `.Values.affinity` if unset)   | `{}`    |
 | `clusterInitJob.ttlSecondsAfterFinished` | Seconds after which Kubernetes deletes the finished clusterInit Job (empty keeps it). Use it when Helm hooks are ignored (`helm template` + `kubectl apply`) | `""` |
+| `clusterInitJob.runtimeClassName` | Runtime class for the clusterInit Job pod (defaults to `runtimeClassName` if not set) | `""` |
+| `clusterInitJob.recoveryTimeout` | Seconds the Job waits for an existing cluster to re-form via gossip before failing | `120` |
 
 #### Extra Objects
 
