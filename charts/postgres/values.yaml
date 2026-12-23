@@ -320,7 +320,7 @@ livenessProbe:
   ## @param livenessProbe.enabled Enable livenessProbe on PostgreSQL containers
   enabled: true
   ## @param livenessProbe.initialDelaySeconds Initial delay seconds for livenessProbe
-  initialDelaySeconds: 30
+  initialDelaySeconds: 0
   ## @param livenessProbe.periodSeconds Period seconds for livenessProbe
   periodSeconds: 10
   ## @param livenessProbe.timeoutSeconds Timeout seconds for livenessProbe

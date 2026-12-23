@@ -293,7 +293,7 @@ These parameters are useful when using hardened PostgreSQL images (such as from 
 | Parameter                            | Description                                    | Default |
 | ------------------------------------ | ---------------------------------------------- | ------- |
 | `livenessProbe.enabled`              | Enable livenessProbe on PostgreSQL containers  | `true`  |
-| `livenessProbe.initialDelaySeconds`  | Initial delay seconds for livenessProbe        | `30`    |
+| `livenessProbe.initialDelaySeconds`  | Initial delay seconds for livenessProbe        | `0`    |
 | `livenessProbe.periodSeconds`        | Period seconds for livenessProbe               | `10`    |
 | `livenessProbe.timeoutSeconds`       | Timeout seconds for livenessProbe              | `5`     |
 | `livenessProbe.failureThreshold`     | Failure threshold for livenessProbe            | `3`     |
