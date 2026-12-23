@@ -113,7 +113,7 @@ The following table lists the configurable parameters of the RabbitMQ chart and 
 | ----------------------- | -------------------------- | -------------------------------------------------------------------------------------------- |
 | `image.registry`        | RabbitMQ image registry    | `docker.io`                                                                                  |
 | `image.repository`      | RabbitMQ image repository  | `rabbitmq`                                                                                   |
-| `image.tag`             | RabbitMQ image tag         | `"4.2.0-management@sha256:23676732c0b7bb978c0837c150492222d5b23ff079fc2025b537f4ce5c013d98"` |
+| `image.tag`             | RabbitMQ image tag         | `"4.4.2-management-alpine@sha256:6d46b6db6905068152b2930d3301ec7a8ab5ed4b287e2c8f57f23c86a338cd5a"` |
 | `image.imagePullPolicy` | RabbitMQ image pull policy | `Always`                                                                                     |
 
 ### Deployment configuration
