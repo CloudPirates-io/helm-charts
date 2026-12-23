@@ -288,10 +288,11 @@ customUsers:
 
 ### Network Policy Parameters
 
-| Parameter                      | Description                                  | Default |
-| ------------------------------ | -------------------------------------------- | ------- |
-| `networkPolicy.enabled`        | Enable NetworkPolicy for MongoDB and metrics | `false` |
-| `networkPolicy.allowedSources` | List of allowed sources for network policy   | `[]`    |
+| Parameter                              | Description                                                                                            | Default |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------- |
+| `networkPolicy.enabled`                | Enable NetworkPolicy for MongoDB and, if metrics are enabled, for the metrics port                     | `false` |
+| `networkPolicy.allowedSources`         | List of allowed sources for the MongoDB port, empty allows all. Pods of the release are always allowed | `[]`    |
+| `networkPolicy.metrics.allowedSources` | List of allowed sources for the metrics port, defaults to `networkPolicy.allowedSources`               | `[]`    |
 
 ### Metrics Parameters
 

@@ -19,22 +19,11 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # This policy selects the MongoDB pods, so every port that is not listed is closed
     - ports:
-        - port: 27017
-          protocol: TCP
         - port: 9216
           protocol: TCP
-      {{- if .Values.networkPolicy.allowedSources }}
+      {{- with (.Values.networkPolicy.metrics.allowedSources | default .Values.networkPolicy.allowedSources) }}
       from:
-        {{- toYaml .Values.networkPolicy.allowedSources | nindent 8 }}
-    # Allow connections between the pods of this release (replica set, sharding, jobs)
-    - ports:
-        - port: 27017
-          protocol: TCP
-      from:
-        - podSelector:
-            matchLabels:
-              {{- include "mongodb.selectorLabels" . | nindent 14 }}
+        {{- toYaml . | nindent 8 }}
       {{- end }}
 {{- end }}
