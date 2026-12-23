@@ -305,7 +305,7 @@ These parameters are useful when using hardened PostgreSQL images (such as from 
 | `readinessProbe.failureThreshold`    | Failure threshold for readinessProbe           | `3`     |
 | `readinessProbe.successThreshold`    | Success threshold for readinessProbe           | `1`     |
 | `startupProbe.enabled`               | Enable startupProbe on PostgreSQL containers   | `true`  |
-| `startupProbe.initialDelaySeconds`   | Initial delay seconds for startupProbe         | `30`    |
+| `startupProbe.initialDelaySeconds`   | Initial delay seconds for startupProbe         | `0`    |
 | `startupProbe.periodSeconds`         | Period seconds for startupProbe                | `10`    |
 | `startupProbe.timeoutSeconds`        | Timeout seconds for startupProbe               | `5`     |
 | `startupProbe.failureThreshold`      | Failure threshold for startupProbe             | `30`    |
