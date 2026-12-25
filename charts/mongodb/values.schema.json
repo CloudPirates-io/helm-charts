@@ -392,7 +392,15 @@
                 },
                 "enabled": {
                     "type": "boolean"
+                },
+            "metrics": {
+              "type": "object",
+              "properties": {
+                "allowedSources": {
+                  "type": "array"
                 }
+              }
+            }
             }
         },
         "nodeSelector": {
