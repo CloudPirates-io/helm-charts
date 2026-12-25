@@ -141,3 +141,10 @@ Return the proper Valkey exporter image name
 {{- define "valkey.metrics.image" -}}
 {{- include "cloudpirates.image" (dict "image" .Values.metrics.image "global" .Values.global) -}}
 {{- end }}
+
+{{/*
+TLS arguments for valkey-cli
+*/}}
+{{- define "valkey.tls.cliArgs" -}}
+--tls --cert /etc/valkey/tls/{{ .Values.tls.certFilename }} --key /etc/valkey/tls/{{ .Values.tls.certKeyFilename }} --cacert /etc/valkey/tls/{{ .Values.tls.certCAFilename }}
+{{- end }}

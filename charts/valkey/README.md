@@ -132,6 +132,18 @@ The following table lists the configurable parameters of the Valkey chart and th
 | `auth.existingSecret`            | The name of an existing secret with Valkey credentials | `""`         |
 | `auth.existingSecretPasswordKey` | Password key to be retrieved from existing secret      | `"password"` |
 
+### TLS Configuration
+
+| Parameter             | Description                                                                                 | Default     |
+| --------------------- | ------------------------------------------------------------------------------------------- | ----------- |
+| `tls.enabled`         | Enable TLS/SSL for Valkey connections                                                       | `false`     |
+| `tls.existingSecret`  | Name of an existing secret containing TLS certificates (required when `tls.enabled` is set) | `""`        |
+| `tls.certFilename`    | Certificate filename in the secret                                                          | `"tls.crt"` |
+| `tls.certKeyFilename` | Certificate key filename in the secret                                                      | `"tls.key"` |
+| `tls.certCAFilename`  | CA certificate filename in the secret                                                       | `"ca.crt"`  |
+| `tls.port`            | TLS port for Valkey                                                                         | `6380`      |
+| `tls.authClients`     | Require clients to authenticate with a valid client certificate                             | `true`      |
+
 ### Valkey Configuration
 
 | Parameter                  | Description                                               | Default                   |
@@ -534,6 +546,27 @@ valkey-cli -h my-valkey-sentinel -p 26379 SENTINEL get-master-addr-by-name mymas
 Connection URLs for Sentinel-aware clients:
 - Sentinel endpoints: `my-valkey-sentinel:26379`
 - Master name: `mymaster` (or your configured `sentinel.masterName`)
+
+**Sentinel with TLS:**
+
+With `tls.enabled=true`, both Valkey (`tls.port`) and Sentinel (`sentinel.port`) accept TLS connections only, including replication and the traffic between Sentinels:
+
+```yaml
+tls:
+  enabled: true
+  existingSecret: my-valkey-tls # keys: tls.crt, tls.key, ca.crt
+```
+
+The certificate should contain these names (release `my-valkey`, namespace `default`):
+
+- `localhost`: required by the metrics exporter
+- `my-valkey`, `my-valkey.default.svc.cluster.local`: the Valkey service
+- `*.my-valkey-headless.default.svc.cluster.local`: the pod names Sentinel returns to clients (with `sentinel.config.announceHostnames=false` it returns pod IPs instead)
+- `my-valkey-sentinel`, `my-valkey-sentinel.default.svc.cluster.local`: the Sentinel service
+
+With `tls.authClients=true` (default) the pods also use this certificate as client certificate. If it carries an extended key usage, it needs both `serverAuth` and `clientAuth`, and clients need a certificate for Sentinel as well.
+
+`sentinel.masterProxy` is not supported together with TLS yet.
 
 ### High Availability Configuration without Sentinel
 
