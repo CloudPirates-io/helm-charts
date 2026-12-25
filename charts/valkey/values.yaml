@@ -96,6 +96,8 @@ auth:
 
 ## @section TLS/SSL configuration
 tls:
+  ## With Sentinel, the Sentinel port serves TLS only as well. The metrics exporter verifies the
+  ## certificate for `localhost`, so it needs that name as a SAN.
   ## @param tls.enabled Enable TLS/SSL for Valkey connections
   enabled: false
   ## @param tls.existingSecret Name of an existing secret containing TLS certificates
