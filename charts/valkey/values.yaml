@@ -27,7 +27,7 @@ image:
   ## @param image.repository Valkey image repository
   repository: valkey/valkey
   ## @param image.tag Valkey image tag (immutable tags are recommended)
-  tag: "9.1.0-alpine3.23@sha256:c9b77919daeba2c02ad954d0c844cc4e7142069d177b89c5fd771f405daf9e02"
+  tag: "9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c"
   ## @param image.imagePullPolicy Valkey image pull policy
   imagePullPolicy: Always
 
@@ -96,6 +96,8 @@ auth:
 
 ## @section TLS/SSL configuration
 tls:
+  ## With Sentinel, the Sentinel port serves TLS only as well. The metrics exporter verifies the
+  ## certificate for `localhost`, so it needs that name as a SAN.
   ## @param tls.enabled Enable TLS/SSL for Valkey connections
   enabled: false
   ## @param tls.existingSecret Name of an existing secret containing TLS certificates
@@ -169,6 +171,8 @@ serviceAccount:
   annotations: {}
   ## @param serviceAccount.automountToken Enable automounting of the Service Account token
   automountToken: false
+  ## @param serviceAccount.imagePullSecrets Image pull secrets to add to the Service Account
+  imagePullSecrets: []
 
 ## @section Ingress configuration
 ingress:
@@ -361,6 +365,18 @@ extraEnvVars: []
   #       name: my-secret
   #       key: secret-key
 
+## @param extraVolumes Additional volumes to add to the Valkey pod
+extraVolumes: []
+  # - name: acl
+  #   secret:
+  #     secretName: valkey-acl
+
+## @param extraVolumeMounts Additional volume mounts to add to the Valkey container
+extraVolumeMounts: []
+  # - name: acl
+  #   mountPath: /etc/valkey-acl
+  #   readOnly: true
+
 ## @param extraObjects Array of extra objects to deploy with the release
 extraObjects: []
 # - apiVersion: v1
@@ -381,7 +397,7 @@ metrics:
     ## @param metrics.image.repository Valkey exporter image repository
     repository: oliver006/redis_exporter
     ## @param metrics.image.tag Valkey exporter image tag
-    tag: "v1.100.0-alpine@sha256:a6fbd5a676ba44e02261aec7796a8e3a8ac53868204133cbaf6d475bac73be77"
+    tag: "v1.101.1-alpine@sha256:e5cca1ef704280075f87726a1c0e2e4712e6236b2f4e99c76b198dd7f0d65339"
     ## @param metrics.image.pullPolicy Valkey exporter image pull policy
     pullPolicy: Always
   ## @param metrics.resources Resource limits and requests for metrics container
@@ -440,7 +456,7 @@ sentinel:
     ## @param sentinel.image.repository Valkey Sentinel image repository
     repository: valkey/valkey
     ## @param sentinel.image.tag Valkey Sentinel image tag
-    tag: "9.1.0-alpine3.23@sha256:c9b77919daeba2c02ad954d0c844cc4e7142069d177b89c5fd771f405daf9e02"
+    tag: "9.2.2-alpine3.25@sha256:63acba13b60aa26caba528dd1db935fc635607daf043cd49f76162187059784c"
     ## @param sentinel.image.pullPolicy Valkey Sentinel image pull policy
     pullPolicy: Always
   ## @param sentinel.config.announceHostnames Use the hostnames instead of the IP in "announce-ip" commands

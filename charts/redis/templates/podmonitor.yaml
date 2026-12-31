@@ -1,0 +1,64 @@
+{{- if and .Values.metrics.enabled .Values.metrics.podMonitor.enabled }}
+{{- $monitor := .Values.metrics.podMonitor }}
+{{- $endpoints := list (dict "path" "/metrics" "target" "redis") }}
+{{- if and .Values.sentinel.enabled (eq .Values.architecture "replication") }}
+{{- $endpoints = append $endpoints (dict "path" "/scrape" "target" "sentinel") }}
+{{- end }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ include "redis.fullname" . }}-metrics
+  namespace: {{ default (include "cloudpirates.namespace" .) $monitor.namespace }}
+  labels:
+    {{- include "redis.labels" . | nindent 4 }}
+    app.kubernetes.io/component: metrics
+    {{- with $monitor.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- with $monitor.annotations }}
+  annotations:
+    {{- include "cloudpirates.tplvalues.render" (dict "value" . "context" $) | nindent 4 }}
+  {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "redis.selectorLabels" . | nindent 6 }}
+  podMetricsEndpoints:
+    {{- range $endpoints }}
+    - port: metrics
+      path: {{ .path }}
+      {{- with $monitor.interval }}
+      interval: {{ . }}
+      {{- end }}
+      {{- with $monitor.scrapeTimeout }}
+      scrapeTimeout: {{ . }}
+      {{- end }}
+      {{- with $monitor.honorLabels }}
+      honorLabels: {{ . }}
+      {{- end }}
+      relabelings:
+        - action: replace
+          targetLabel: scrape_target
+          replacement: {{ .target }}
+      {{- with $monitor.relabelings }}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $monitor.metricRelabelings }}
+      metricRelabelings:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if eq .target "sentinel" }}
+      params:
+        target:
+          - localhost:{{ $.Values.sentinel.port }}
+      {{- end }}
+    {{- end }}
+  {{- if $monitor.namespaceSelector }}
+  namespaceSelector:
+    {{- toYaml $monitor.namespaceSelector | nindent 4 }}
+  {{- else if $monitor.namespace }}
+  namespaceSelector:
+    matchNames:
+      - {{ include "cloudpirates.namespace" . }}
+  {{- end }}
+{{- end }}

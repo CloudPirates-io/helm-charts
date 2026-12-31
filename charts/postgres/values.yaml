@@ -320,7 +320,7 @@ livenessProbe:
   ## @param livenessProbe.enabled Enable livenessProbe on PostgreSQL containers
   enabled: true
   ## @param livenessProbe.initialDelaySeconds Initial delay seconds for livenessProbe
-  initialDelaySeconds: 30
+  initialDelaySeconds: 0
   ## @param livenessProbe.periodSeconds Period seconds for livenessProbe
   periodSeconds: 10
   ## @param livenessProbe.timeoutSeconds Timeout seconds for livenessProbe
@@ -348,13 +348,13 @@ startupProbe:
   ## @param startupProbe.enabled Enable startupProbe on PostgreSQL containers
   enabled: true
   ## @param startupProbe.initialDelaySeconds Initial delay seconds for startupProbe
-  initialDelaySeconds: 30
+  initialDelaySeconds: 0
   ## @param startupProbe.periodSeconds Period seconds for startupProbe
   periodSeconds: 10
   ## @param startupProbe.timeoutSeconds Timeout seconds for startupProbe
   timeoutSeconds: 5
   ## @param startupProbe.failureThreshold Failure threshold for startupProbe
-  failureThreshold: 30
+  failureThreshold: 60
   ## @param startupProbe.successThreshold Success threshold for startupProbe
   successThreshold: 1
 
@@ -442,7 +442,7 @@ metrics:
     ## @param metrics.image.repository PostgreSQL exporter image repository
     repository: prometheuscommunity/postgres-exporter
     ## @param metrics.image.tag PostgreSQL exporter image tag
-    tag: "v0.20.1@sha256:ac5ec343104fae0e2d84a27bb8d69b38430a11910c5382cad85d478d2bab713e"
+    tag: "v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615"
     ## @param metrics.image.pullPolicy PostgreSQL exporter image pull policy
     pullPolicy: Always
   ## @param metrics.args Arguments to pass to the PostgreSQL exporter
