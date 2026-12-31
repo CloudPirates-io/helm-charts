@@ -9,6 +9,10 @@ metadata:
   labels:
     {{- include "redis.labels" . | nindent 4 }}
     app.kubernetes.io/component: master-discovery
+  {{- with (include "redis.annotations" . | trim) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
 spec:
   replicas: 1
   selector:

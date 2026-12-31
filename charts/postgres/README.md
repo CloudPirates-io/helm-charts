@@ -81,7 +81,7 @@ The following table lists the configurable parameters of the PostgreSQL chart an
 | ------------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
 | `image.registry`         | PostgreSQL image registry                                                                              | `docker.io`                                                                      |
 | `image.repository`       | PostgreSQL image repository                                                                            | `postgres`                                                                       |
-| `image.tag`              | PostgreSQL image tag (immutable tags are recommended)                                                  | `"18.3@sha256:69e8582b781cb44fa4557b98ed586fe68361e320d9b12f9707494335634f4f3d"` |
+| `image.tag`              | PostgreSQL image tag (immutable tags are recommended)                                                  | `"19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e"` |
 | `image.imagePullPolicy`  | PostgreSQL image pull policy                                                                           | `Always`                                                                         |
 | `image.useHardenedImage` | Set to `true` when using hardened images (e.g., DHI) that have different PGDATA paths for Postgres <18 | `false`                                                                          |
 
@@ -170,7 +170,7 @@ When `auth.existingSecret` is set, none of these keys are generated. Your secret
 | `config.postgresql.shared_preload_libraries`     | Shared preload libraries (comma-separated list)                                         | `""`                 |
 | `config.postgresql.wal_buffers`                  | Amount of memory used in shared memory for WAL data                                     | `16MB`               |
 | `config.postgresql.wal_level`                    | Determines how much information is written to the WAL                                   | `replica`            |
-| `config.postgresql.max_wal_senders`              | Maximum number of concurrent connections from standby servers                           | `5`                  |
+| `config.postgresql.max_wal_senders`              | Maximum number of concurrent connections from standby servers                           | `10`                 |
 | `config.postgresql.wal_keep_size`                | Minimum size of past WAL files kept in the pg_wal directory (in MB)                     | `1024`               |
 
 #### Deprecated Configuration Parameters
@@ -293,7 +293,7 @@ These parameters are useful when using hardened PostgreSQL images (such as from 
 | Parameter                            | Description                                    | Default |
 | ------------------------------------ | ---------------------------------------------- | ------- |
 | `livenessProbe.enabled`              | Enable livenessProbe on PostgreSQL containers  | `true`  |
-| `livenessProbe.initialDelaySeconds`  | Initial delay seconds for livenessProbe        | `30`    |
+| `livenessProbe.initialDelaySeconds`  | Initial delay seconds for livenessProbe        | `0`    |
 | `livenessProbe.periodSeconds`        | Period seconds for livenessProbe               | `10`    |
 | `livenessProbe.timeoutSeconds`       | Timeout seconds for livenessProbe              | `5`     |
 | `livenessProbe.failureThreshold`     | Failure threshold for livenessProbe            | `3`     |
@@ -305,10 +305,10 @@ These parameters are useful when using hardened PostgreSQL images (such as from 
 | `readinessProbe.failureThreshold`    | Failure threshold for readinessProbe           | `3`     |
 | `readinessProbe.successThreshold`    | Success threshold for readinessProbe           | `1`     |
 | `startupProbe.enabled`               | Enable startupProbe on PostgreSQL containers   | `true`  |
-| `startupProbe.initialDelaySeconds`   | Initial delay seconds for startupProbe         | `30`    |
+| `startupProbe.initialDelaySeconds`   | Initial delay seconds for startupProbe         | `0`     |
 | `startupProbe.periodSeconds`         | Period seconds for startupProbe                | `10`    |
 | `startupProbe.timeoutSeconds`        | Timeout seconds for startupProbe               | `5`     |
-| `startupProbe.failureThreshold`      | Failure threshold for startupProbe             | `30`    |
+| `startupProbe.failureThreshold`      | Failure threshold for startupProbe             | `60`    |
 | `startupProbe.successThreshold`      | Success threshold for startupProbe             | `1`     |
 
 ### Node Selection
@@ -383,7 +383,7 @@ All objects in `extraObjects` will be rendered and deployed with the release. Yo
 | `metrics.enabled`                          | Start a sidecar prometheus exporter to expose PostgreSQL metrics                | `false`                                 |
 | `metrics.image.registry`                   | PostgreSQL exporter image registry                                              | `quay.io`                               |
 | `metrics.image.repository`                 | PostgreSQL exporter image repository                                            | `prometheuscommunity/postgres-exporter` |
-| `metrics.image.tag`                        | PostgreSQL exporter image tag                                                   | `v0.19.1`                               |
+| `metrics.image.tag`                        | PostgreSQL exporter image tag                                                   | `"v0.21.1@sha256:a88794758ad461c75f3825b51cde4bde730bdff04b3b24d00efe14217e41f615"` |
 | `metrics.image.pullPolicy`                 | PostgreSQL exporter image pull policy                                           | `Always`                                |
 | `metrics.args`                             | Arguments to pass to the PostgreSQL exporter                                    | `[]`                                    |
 | `metrics.resources`                        | Resource limits and requests for metrics container                              | `{}`                                    |
