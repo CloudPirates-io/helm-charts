@@ -277,16 +277,22 @@ extraObjects: []
 
 ## @section Network Policy parameters
 networkPolicy:
-  ## @param networkPolicy.enabled Enable NetworkPolicy for MongoDB and metrics
+  ## @param networkPolicy.enabled Enable NetworkPolicy for MongoDB and, if metrics are enabled, for the metrics port
   enabled: false
-  ## @param networkPolicy.allowedSources List of allowed sources for network policy
+  ## @param networkPolicy.allowedSources List of allowed sources for the MongoDB port, empty allows all. Pods of the release are always allowed
   allowedSources: []
-  #  - namespaceSelector:
-  #      matchLabels:
-  #        monitoring: enabled
   #  - podSelector:
   #      matchLabels:
-  #        app: prometheus
+  #        app: my-app
+  metrics:
+    ## @param networkPolicy.metrics.allowedSources List of allowed sources for the metrics port, defaults to networkPolicy.allowedSources
+    allowedSources: []
+    #  - namespaceSelector:
+    #      matchLabels:
+    #        monitoring: enabled
+    #  - podSelector:
+    #      matchLabels:
+    #        app: prometheus
 
 ## @section Metrics parameters
 metrics:
