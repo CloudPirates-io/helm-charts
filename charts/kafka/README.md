@@ -337,8 +337,8 @@ sidecar. Metrics are **disabled by default**; the exporter image is fully config
 | `persistence.size`         | Persistent Volume size                            | `8Gi`                 |
 | `persistence.accessModes`  | Persistent Volume access modes                    | `["ReadWriteOnce"]`   |
 | `persistence.existingClaim`| Name of an existing PVC to use                    | `""`                  |
-| `persistence.mountPath`    | Path where the data volume is mounted             | `/var/lib/kafka`      |
-| `persistence.dataDir`      | Directory used for `log.dirs`                     | `/var/lib/kafka/data` |
+| `persistence.mountPath`    | Path where the data volume is mounted (must match the image's `VOLUME` path) | `/var/lib/kafka/data`      |
+| `persistence.dataDir`      | Directory used for `log.dirs` (subdirectory of the mounted volume)           | `/var/lib/kafka/data/logs` |
 
 ### Security Context
 
@@ -394,8 +394,12 @@ sidecar. Metrics are **disabled by default**; the exporter image is fully config
 This chart works with hardened Kafka images (e.g. Docker Hardened Images) without any
 special flag — unlike databases that bake in a fixed data path, Kafka's data directory is
 set by the chart via `log.dirs` and mounted from the PVC, so there is no path divergence to
-compensate for. The only thing that typically differs is the run **UID** (DHI's kafka user is
-`65532`), which you set through the standard security-context values:
+compensate for. If you use a custom image, keep `persistence.mountPath` equal to the path
+declared in the image's `VOLUME` (for `apache/kafka`, `/var/lib/kafka/data`); otherwise the
+container runtime creates an anonymous volume at the `VOLUME` path which shadows the PVC and
+silently discards broker data on every restart. The only thing that typically differs is the
+run **UID** (DHI's kafka user is `65532`), which you set through the standard
+security-context values:
 
 ```yaml
 image:
