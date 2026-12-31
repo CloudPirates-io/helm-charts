@@ -1,0 +1,119 @@
+suite: test redis pod monitor
+templates:
+  - podmonitor.yaml
+set:
+  metrics:
+    enabled: true
+    podMonitor:
+      enabled: true
+tests:
+  - it: should not render by default
+    set:
+      metrics:
+        podMonitor:
+          enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should not render when metrics are disabled
+    set:
+      metrics:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should scrape the exporter container port on the redis pods
+    release:
+      name: my-release
+    asserts:
+      - isKind:
+          of: PodMonitor
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: redis
+            app.kubernetes.io/instance: my-release
+      - lengthEqual:
+          path: spec.podMetricsEndpoints
+          count: 1
+      - equal:
+          path: spec.podMetricsEndpoints[0].port
+          value: metrics
+      - equal:
+          path: spec.podMetricsEndpoints[0].path
+          value: /metrics
+      - notExists:
+          path: spec.namespaceSelector
+
+  - it: should add the sentinel endpoint with the configured sentinel port
+    set:
+      architecture: replication
+      sentinel:
+        enabled: true
+        port: 26380
+    asserts:
+      - equal:
+          path: spec.podMetricsEndpoints[1].path
+          value: /scrape
+      - equal:
+          path: spec.podMetricsEndpoints[1].params.target[0]
+          value: localhost:26380
+
+  - it: should apply the scrape settings, labels and annotations
+    set:
+      metrics:
+        podMonitor:
+          labels:
+            release: prometheus
+          annotations:
+            example.com/owner: team-a
+          interval: 15s
+          scrapeTimeout: 10s
+          honorLabels: true
+          relabelings:
+            - targetLabel: env
+              replacement: prod
+          metricRelabelings:
+            - action: drop
+              regex: go_.*
+              sourceLabels: [__name__]
+    asserts:
+      - equal:
+          path: metadata.labels.release
+          value: prometheus
+      - equal:
+          path: metadata.annotations["example.com/owner"]
+          value: team-a
+      - equal:
+          path: spec.podMetricsEndpoints[0].interval
+          value: 15s
+      - equal:
+          path: spec.podMetricsEndpoints[0].scrapeTimeout
+          value: 10s
+      - equal:
+          path: spec.podMetricsEndpoints[0].honorLabels
+          value: true
+      - equal:
+          path: spec.podMetricsEndpoints[0].relabelings[1].targetLabel
+          value: env
+      - equal:
+          path: spec.podMetricsEndpoints[0].metricRelabelings[0].action
+          value: drop
+
+  - it: should keep selecting the release namespace when created elsewhere
+    release:
+      namespace: apps
+    set:
+      metrics:
+        podMonitor:
+          namespace: monitoring
+    asserts:
+      - equal:
+          path: metadata.namespace
+          value: monitoring
+      - equal:
+          path: spec.namespaceSelector.matchNames
+          value:
+            - apps

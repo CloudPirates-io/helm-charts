@@ -194,3 +194,27 @@ tests:
               value: "1"
             - name: attempts
               value: "3"
+
+  - it: should render extraVolumes and extraVolumeMounts on the valkey container
+    set:
+      extraVolumes:
+        - name: acl
+          secret:
+            secretName: valkey-acl
+      extraVolumeMounts:
+        - name: acl
+          mountPath: /etc/valkey-acl
+          readOnly: true
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: acl
+            secret:
+              secretName: valkey-acl
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: acl
+            mountPath: /etc/valkey-acl
+            readOnly: true

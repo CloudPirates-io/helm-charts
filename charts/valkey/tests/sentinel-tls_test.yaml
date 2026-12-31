@@ -1,0 +1,165 @@
+suite: test sentinel and metrics over tls
+set:
+  architecture: replication
+  auth:
+    password: testpass123
+  sentinel:
+    enabled: true
+  metrics:
+    enabled: true
+tests:
+  - it: should mount the certificates into every container that connects over TLS
+    template: statefulset.yaml
+    set: &tls
+      tls:
+        enabled: true
+        existingSecret: valkey-tls
+    asserts:
+      - contains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content: &mount
+            name: tls-certs
+            mountPath: /etc/valkey/tls
+            readOnly: true
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].volumeMounts
+          content: *mount
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "metrics")].volumeMounts
+          content: *mount
+
+  - it: should serve and use TLS only in the sentinel config
+    template: statefulset.yaml
+    set: *tls
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].command[2]
+          pattern: "\nport 0\ntls-port 26379\ntls-replication yes\ntls-cert-file /etc/valkey/tls/tls\\.crt\ntls-key-file /etc/valkey/tls/tls\\.key\ntls-ca-cert-file /etc/valkey/tls/ca\\.crt\ntls-auth-clients yes\n"
+      - notMatchRegex:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].command[2]
+          pattern: "\nport 26379"
+
+  - it: should not require client certificates in sentinel when authClients is false
+    template: statefulset.yaml
+    set:
+      tls:
+        enabled: true
+        existingSecret: valkey-tls
+        authClients: false
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].command[2]
+          pattern: "\ntls-auth-clients no\n"
+
+  - it: should query sentinel over TLS from the init container, the sidecar and its probe
+    template: statefulset.yaml
+    set: *tls
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.initContainers[0].command[2]
+          pattern: "-p 26379 --tls --cert /etc/valkey/tls/tls\\.crt --key /etc/valkey/tls/tls\\.key --cacert /etc/valkey/tls/ca\\.crt -a \"\\$\\{VALKEY_PASSWORD\\}\" sentinel get-master-addr-by-name"
+      - matchRegex:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].command[2]
+          pattern: "-p 26379 --tls --cert /etc/valkey/tls/tls\\.crt --key /etc/valkey/tls/tls\\.key --cacert /etc/valkey/tls/ca\\.crt -a \"\\$\\{VALKEY_PASSWORD\\}\" sentinel get-master-addr-by-name"
+      - matchRegex:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].readinessProbe.exec.command[2]
+          pattern: "-p 26379 --tls --cert /etc/valkey/tls/tls\\.crt --key /etc/valkey/tls/tls\\.key --cacert /etc/valkey/tls/ca\\.crt -a"
+
+  - it: should query sentinel over TLS in both preStop scripts
+    template: prestop-configmap.yaml
+    set: *tls
+    asserts:
+      - matchRegex:
+          path: data["prestop.sh"]
+          pattern: "-p \"\\$SENTINEL_PORT\" --tls --cert /etc/valkey/tls/tls\\.crt --key /etc/valkey/tls/tls\\.key --cacert /etc/valkey/tls/ca\\.crt -a"
+      - matchRegex:
+          path: data["prestop-sentinel.sh"]
+          pattern: "-p \"\\$SENTINEL_PORT\" --tls --cert /etc/valkey/tls/tls\\.crt --key /etc/valkey/tls/tls\\.key --cacert /etc/valkey/tls/ca\\.crt -a"
+
+  - it: should scrape the TLS port with a client certificate
+    template: statefulset.yaml
+    set: *tls
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "metrics")].env
+          content:
+            name: REDIS_ADDR
+            value: rediss://localhost:6380
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "metrics")].env
+          content:
+            name: REDIS_EXPORTER_TLS_CA_CERT_FILE
+            value: /etc/valkey/tls/ca.crt
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "metrics")].env
+          content:
+            name: REDIS_EXPORTER_TLS_CLIENT_CERT_FILE
+            value: /etc/valkey/tls/tls.crt
+      - contains:
+          path: spec.template.spec.containers[?(@.name == "metrics")].env
+          content:
+            name: REDIS_EXPORTER_TLS_CLIENT_KEY_FILE
+            value: /etc/valkey/tls/tls.key
+
+  - it: should not duplicate exporter variables set in metrics.extraEnvVars
+    template: statefulset.yaml
+    set:
+      tls:
+        enabled: true
+        existingSecret: valkey-tls
+      auth:
+        enabled: false
+      metrics:
+        enabled: true
+        extraEnvVars:
+          - name: REDIS_ADDR
+            value: rediss://valkey.example.com:6380
+          - name: REDIS_EXPORTER_TLS_CA_CERT_FILE
+            value: /custom/ca.crt
+          - name: REDIS_EXPORTER_TLS_CLIENT_CERT_FILE
+            value: /custom/tls.crt
+          - name: REDIS_EXPORTER_TLS_CLIENT_KEY_FILE
+            value: /custom/tls.key
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[?(@.name == "metrics")].env
+          value:
+            - name: REDIS_ADDR
+              value: rediss://valkey.example.com:6380
+            - name: REDIS_EXPORTER_TLS_CA_CERT_FILE
+              value: /custom/ca.crt
+            - name: REDIS_EXPORTER_TLS_CLIENT_CERT_FILE
+              value: /custom/tls.crt
+            - name: REDIS_EXPORTER_TLS_CLIENT_KEY_FILE
+              value: /custom/tls.key
+
+  - it: should not change the init container with TLS but without sentinel
+    template: statefulset.yaml
+    set:
+      architecture: replication
+      sentinel:
+        enabled: false
+      tls:
+        enabled: true
+        existingSecret: valkey-tls
+    asserts:
+      - notContains:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          content:
+            name: tls-certs
+          any: true
+
+  - it: should stay in plaintext by default
+    template: statefulset.yaml
+    asserts:
+      - matchRegex:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].command[2]
+          pattern: "\nport 26379\n"
+      - notMatchRegex:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].command[2]
+          pattern: "tls"
+      - notMatchRegex:
+          path: spec.template.spec.containers[?(@.name == "sentinel")].readinessProbe.exec.command[2]
+          pattern: "tls"
+      - notExists:
+          path: spec.template.spec.containers[?(@.name == "metrics")].volumeMounts

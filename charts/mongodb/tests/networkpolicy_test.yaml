@@ -1,0 +1,112 @@
+suite: test mongodb network policies
+templates:
+  - networkpolicy.yaml
+  - metrics-networkpolicy.yaml
+release:
+  name: test
+set:
+  networkPolicy:
+    enabled: true
+tests:
+  - it: should not render when the network policy is disabled
+    set:
+      metrics.enabled: true
+      networkPolicy.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should protect MongoDB without metrics
+    asserts:
+      - hasDocuments:
+          count: 1
+        template: networkpolicy.yaml
+      - hasDocuments:
+          count: 0
+        template: metrics-networkpolicy.yaml
+      - equal:
+          path: metadata.name
+          value: test-mongodb
+        template: networkpolicy.yaml
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: mongodb
+            app.kubernetes.io/instance: test
+        template: networkpolicy.yaml
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - port: 27017
+                  protocol: TCP
+        template: networkpolicy.yaml
+
+  - it: should keep both ports reachable with metrics
+    set:
+      metrics.enabled: true
+    asserts:
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 27017
+        template: networkpolicy.yaml
+      - equal:
+          path: metadata.name
+          value: test-mongodb-metrics
+        template: metrics-networkpolicy.yaml
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - port: 9216
+                  protocol: TCP
+        template: metrics-networkpolicy.yaml
+
+  - it: should limit each port to its own sources and keep the release connected
+    set:
+      metrics.enabled: true
+      networkPolicy:
+        allowedSources:
+          - podSelector:
+              matchLabels:
+                app: my-app
+        metrics:
+          allowedSources:
+            - namespaceSelector:
+                matchLabels:
+                  monitoring: enabled
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - podSelector:
+                matchLabels:
+                  app: my-app
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: mongodb
+                  app.kubernetes.io/instance: test
+        template: networkpolicy.yaml
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - namespaceSelector:
+                matchLabels:
+                  monitoring: enabled
+        template: metrics-networkpolicy.yaml
+
+  - it: should use allowedSources for the metrics port when it has no own sources
+    set:
+      metrics.enabled: true
+      networkPolicy.allowedSources:
+        - namespaceSelector:
+            matchLabels:
+              monitoring: enabled
+    template: metrics-networkpolicy.yaml
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - namespaceSelector:
+                matchLabels:
+                  monitoring: enabled
